@@ -10,6 +10,7 @@ ext.configurePublishing = { packageName, packageDesc, packageVersion ->
         it.from javadoc.destinationDir
     }
     publishing {
+
         repositories {
             if (project.hasProperty('xkball_maven_username') && project.hasProperty('xkball_maven_password')) {
                 maven {
@@ -25,6 +26,7 @@ ext.configurePublishing = { packageName, packageDesc, packageVersion ->
                 }
             }
         }
+
         publications {
             imgui(MavenPublication) {
                 groupId = 'com.xkball'
