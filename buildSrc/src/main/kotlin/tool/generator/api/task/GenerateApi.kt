@@ -33,6 +33,11 @@ open class GenerateApi : DefaultTask() {
             into(genDstDir)
         }
 
+        genDstDir.walkTopDown().filter { it.isFile && it.extension == "java" }.forEach { file ->
+            val source = file.readText()
+            if ('\r' in source) file.writeText(source.replace("\r\n", "\n"))
+        }
+
         logger.info("Processing generated sources...")
 
         val launcher = Launcher()

@@ -1,6 +1,9 @@
 package imgui;
 
-import imgui.binding.ImGuiStructDestroyable;
+import imgui.binding.ImGuiOwnedStruct;
+import imgui.binding.ImVectorView;
+
+import java.nio.ByteBuffer;
 
 /**
  * Font runtime data. A single logical font that can be baked at multiple sizes (see ImFontBaked via {@code getFontBaked}).
@@ -9,7 +12,7 @@ import imgui.binding.ImGuiStructDestroyable;
  * while size-specific data (glyphs, ascent/descent, character metrics) lives on {@code ImFontBaked}.
  * Many previously-exposed fields moved there and are no longer reachable through {@code ImFont}.
  */
-public final class ImFont extends ImGuiStructDestroyable {
+public final class ImFont extends ImGuiOwnedStruct {
     public ImFont() {
         super();
     }
@@ -383,6 +386,203 @@ public final class ImFont extends ImGuiStructDestroyable {
         if (textBegin != NULL) env->ReleaseStringUTFChars(obj_textBegin, textBegin);
         if (textEnd != NULL) env->ReleaseStringUTFChars(obj_textEnd, textEnd);
     */
+
+    public native int getSourcesSize(); /*
+        return THIS->Sources.Size;
+    */
+
+    public ImFontConfig getSource(int index) {
+        return new ImFontConfig(nGetSource(index));
+    }
+
+    private native long nGetSource(int index); /*
+        if (!Jni::CheckIndex(env, index, THIS->Sources.Size)) return 0;
+        return (uintptr_t)(THIS->Sources[index]);
+    */
+
+    public ImFontAtlas getOwnerAtlas() {
+        return new ImFontAtlas(nGetOwnerAtlas());
+    }
+
+    private native long nGetOwnerAtlas(); /*
+        return (uintptr_t)(THIS->OwnerAtlas);
+    */
+
+    public ImFontBaked getLastBaked() {
+        return new ImFontBaked(nGetLastBaked());
+    }
+
+    private native long nGetLastBaked(); /*
+        return (uintptr_t)(THIS->LastBaked);
+    */
+
+    public ImGuiStorage getRemapPairs() {
+        return new ImGuiStorage(nGetRemapPairs());
+    }
+
+    private native long nGetRemapPairs(); /*
+        return (uintptr_t)(&THIS->RemapPairs);
+    */
+
+    public float getCurrentRasterizerDensity() {
+        return nGetCurrentRasterizerDensity();
+    }
+
+    private native float nGetCurrentRasterizerDensity(); /*
+        return THIS->CurrentRasterizerDensity;
+    */
+
+    public int getFlags() {
+        return nGetFlags();
+    }
+
+    public void setFlags(final int value) {
+        nSetFlags(value);
+    }
+
+    /**
+     */
+    public void addFlags(final int flags) {
+        setFlags(getFlags() | flags);
+    }
+
+    /**
+     */
+    public void removeFlags(final int flags) {
+        setFlags(getFlags() & ~(flags));
+    }
+
+    /**
+     */
+    public boolean hasFlags(final int flags) {
+        return (getFlags() & flags) != 0;
+    }
+
+    private native int nGetFlags(); /*
+        return THIS->Flags;
+    */
+
+    private native void nSetFlags(int value); /*
+        THIS->Flags = value;
+    */
+
+    public int getFontId() {
+        return nGetFontId();
+    }
+
+    private native int nGetFontId(); /*
+        return THIS->FontId;
+    */
+
+    public boolean getEllipsisAutoBake() {
+        return nGetEllipsisAutoBake();
+    }
+
+    private native boolean nGetEllipsisAutoBake(); /*
+        return THIS->EllipsisAutoBake;
+    */
+
+    public native int getUsed8kPagesMapSize(); /*
+        return IM_ARRAYSIZE(THIS->Used8kPagesMap);
+    */
+
+    public native int getUsed8kPagesMap(int index); /*
+        if (!Jni::CheckIndex(env, index, IM_ARRAYSIZE(THIS->Used8kPagesMap))) return 0;
+        return THIS->Used8kPagesMap[index];
+    */
+
+    public boolean isGlyphInFont(final int codepoint) {
+        return nIsGlyphInFont(codepoint);
+    }
+
+    private native boolean nIsGlyphInFont(int codepoint); /*
+        return THIS->IsGlyphInFont(codepoint);
+    */
+
+    public ImFontBaked getFontBaked(final float size) {
+        return new ImFontBaked(nGetFontBaked(size));
+    }
+
+    public ImFontBaked getFontBaked(final float size, final float density) {
+        return new ImFontBaked(nGetFontBaked(size, density));
+    }
+
+    private native long nGetFontBaked(float size); /*
+        return (uintptr_t)THIS->GetFontBaked(size);
+    */
+
+    private native long nGetFontBaked(float size, float density); /*
+        return (uintptr_t)THIS->GetFontBaked(size, density);
+    */
+
+    public void clearOutputData() {
+        nClearOutputData();
+    }
+
+    private native void nClearOutputData(); /*
+        THIS->ClearOutputData();
+    */
+
+    public void addRemapChar(final int fromCodepoint, final int toCodepoint) {
+        nAddRemapChar(fromCodepoint, toCodepoint);
+    }
+
+    private native void nAddRemapChar(int fromCodepoint, int toCodepoint); /*
+        THIS->AddRemapChar(fromCodepoint, toCodepoint);
+    */
+
+    public boolean isGlyphRangeUnused(final int first, final int last) {
+        return nIsGlyphRangeUnused(first, last);
+    }
+
+    private native boolean nIsGlyphRangeUnused(int first, int last); /*
+        return THIS->IsGlyphRangeUnused(first, last);
+    */
+
+    public void renderChar(final ImDrawList drawList, final float size, final ImVec2 pos, final int color, final int codepoint, final ImVec4 clip) {
+        nRenderClippedChar(drawList.ptr, size, pos.x, pos.y, color, codepoint, clip);
+    }
+
+    private native void nRenderClippedChar(long drawList, float size, float x, float y, int color, int codepoint, ImVec4 clip); /*
+        ImVec4 r;
+        if (clip) Jni::ImVec4Cpy(env, clip, &r);
+        THIS->RenderChar((ImDrawList*)drawList, size, ImVec2(x, y), color, (ImWchar)codepoint, clip ? &r : nullptr);
+    */
+
+    public native int calcTextSizeA(float size, float maxWidth, float wrapWidth, ByteBuffer text, int begin, int end, ImVec2 outSize); /*MANUAL
+        if (!Jni::CheckTextRange(env, text, begin, end)) return 0;
+        const char* bytes = Jni::TextBytes(env, text);
+        const char* remaining = nullptr;
+        ImVec2 result = THIS->CalcTextSizeA(size, maxWidth, wrapWidth, bytes + begin, bytes + end, &remaining);
+        Jni::ImVec2Cpy(env, result, outSize);
+        return (jint)(remaining - bytes);
+    */
+
+    public native int calcWordWrapPosition(float size, ByteBuffer text, int begin, int end, float wrapWidth); /*MANUAL
+        if (!Jni::CheckTextRange(env, text, begin, end)) return 0;
+        const char* bytes = Jni::TextBytes(env, text);
+        return (jint)(THIS->CalcWordWrapPosition(size, bytes + begin, bytes + end, wrapWidth) - bytes);
+    */
+
+    public native void renderText(ImDrawList drawList, float size, ImVec2 pos, int color, ImVec4 clip, ByteBuffer text, int begin, int end, float wrapWidth, int flags); /*MANUAL
+        if (!Jni::CheckTextRange(env, text, begin, end)) return ;
+        const char* bytes = Jni::TextBytes(env, text);
+        ImVec2 p;
+        ImVec4 r;
+        Jni::ImVec2Cpy(env, pos, &p);
+        Jni::ImVec4Cpy(env, clip, &r);
+        auto* list = (ImDrawList*)(uintptr_t)env->GetLongField(drawList, Jni::GetBindingStructPtrID());
+        THIS->RenderText(list, size, p, color, r, bytes + begin, bytes + end, wrapWidth, flags);
+    */
+
+    @Override
+    protected native void delete(); /*
+        delete THIS;
+    */
+
+    public ImVectorView<ImFontConfig> getSources() {
+        return new ImVectorView<>(this::getSourcesSize, this::getSource);
+    }
 
     /*JNI
         #undef THIS

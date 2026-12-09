@@ -1,6 +1,10 @@
 package imgui;
 
 import imgui.binding.ImGuiStruct;
+import imgui.binding.ImVectorView;
+import imgui.internal.ImDrawListSharedData;
+
+import java.nio.ByteBuffer;
 
 /**
  * Draw command list
@@ -866,6 +870,21 @@ public final class ImDrawList extends ImGuiStruct {
         if (textEnd != NULL) env->ReleaseStringUTFChars(obj_textEnd, textEnd);
     */
 
+    public void addText(final ImFont font, final float fontSize, final ImVec2 pos, final int col, final String text) {
+        nAddText(font.ptr, fontSize, pos.x, pos.y, col, text);
+    }
+
+    public void addText(final ImFont font, final float fontSize, final float posX, final float posY, final int col, final String text) {
+        nAddText(font.ptr, fontSize, posX, posY, col, text);
+    }
+
+    private native void nAddText(long font, float fontSize, float posX, float posY, int col, String text); /*MANUAL
+        auto text = obj_text == NULL ? NULL : (char*)env->GetStringUTFChars(obj_text, JNI_FALSE);
+        ImVec2 pos = ImVec2(posX, posY);
+        THIS->AddText(reinterpret_cast<ImFont*>(font), fontSize, pos, col, text);
+        if (text != NULL) env->ReleaseStringUTFChars(obj_text, text);
+    */
+
     /**
      * Cubic Bezier (4 control points)
      */
@@ -1070,6 +1089,67 @@ public final class ImDrawList extends ImGuiStruct {
         THIS->AddImage((ImTextureID)(uintptr_t)textureID, pMin, pMax, uvMin, uvMax, col);
     */
 
+    public void addImage(final ImTextureRef texRef, final ImVec2 pMin, final ImVec2 pMax) {
+        nAddImage(texRef, pMin.x, pMin.y, pMax.x, pMax.y);
+    }
+
+    public void addImage(final ImTextureRef texRef, final float pMinX, final float pMinY, final float pMaxX, final float pMaxY) {
+        nAddImage(texRef, pMinX, pMinY, pMaxX, pMaxY);
+    }
+
+    public void addImage(final ImTextureRef texRef, final ImVec2 pMin, final ImVec2 pMax, final ImVec2 uvMin) {
+        nAddImage(texRef, pMin.x, pMin.y, pMax.x, pMax.y, uvMin.x, uvMin.y);
+    }
+
+    public void addImage(final ImTextureRef texRef, final float pMinX, final float pMinY, final float pMaxX, final float pMaxY, final float uvMinX, final float uvMinY) {
+        nAddImage(texRef, pMinX, pMinY, pMaxX, pMaxY, uvMinX, uvMinY);
+    }
+
+    public void addImage(final ImTextureRef texRef, final ImVec2 pMin, final ImVec2 pMax, final ImVec2 uvMin, final ImVec2 uvMax) {
+        nAddImage(texRef, pMin.x, pMin.y, pMax.x, pMax.y, uvMin.x, uvMin.y, uvMax.x, uvMax.y);
+    }
+
+    public void addImage(final ImTextureRef texRef, final float pMinX, final float pMinY, final float pMaxX, final float pMaxY, final float uvMinX, final float uvMinY, final float uvMaxX, final float uvMaxY) {
+        nAddImage(texRef, pMinX, pMinY, pMaxX, pMaxY, uvMinX, uvMinY, uvMaxX, uvMaxY);
+    }
+
+    public void addImage(final ImTextureRef texRef, final ImVec2 pMin, final ImVec2 pMax, final ImVec2 uvMin, final ImVec2 uvMax, final int col) {
+        nAddImage(texRef, pMin.x, pMin.y, pMax.x, pMax.y, uvMin.x, uvMin.y, uvMax.x, uvMax.y, col);
+    }
+
+    public void addImage(final ImTextureRef texRef, final float pMinX, final float pMinY, final float pMaxX, final float pMaxY, final float uvMinX, final float uvMinY, final float uvMaxX, final float uvMaxY, final int col) {
+        nAddImage(texRef, pMinX, pMinY, pMaxX, pMaxY, uvMinX, uvMinY, uvMaxX, uvMaxY, col);
+    }
+
+    private native void nAddImage(ImTextureRef texRef, float pMinX, float pMinY, float pMaxX, float pMaxY); /*MANUAL
+        ImVec2 pMin = ImVec2(pMinX, pMinY);
+        ImVec2 pMax = ImVec2(pMaxX, pMaxY);
+        THIS->AddImage(Jni::GetTextureRef(env, texRef), pMin, pMax);
+    */
+
+    private native void nAddImage(ImTextureRef texRef, float pMinX, float pMinY, float pMaxX, float pMaxY, float uvMinX, float uvMinY); /*MANUAL
+        ImVec2 pMin = ImVec2(pMinX, pMinY);
+        ImVec2 pMax = ImVec2(pMaxX, pMaxY);
+        ImVec2 uvMin = ImVec2(uvMinX, uvMinY);
+        THIS->AddImage(Jni::GetTextureRef(env, texRef), pMin, pMax, uvMin);
+    */
+
+    private native void nAddImage(ImTextureRef texRef, float pMinX, float pMinY, float pMaxX, float pMaxY, float uvMinX, float uvMinY, float uvMaxX, float uvMaxY); /*MANUAL
+        ImVec2 pMin = ImVec2(pMinX, pMinY);
+        ImVec2 pMax = ImVec2(pMaxX, pMaxY);
+        ImVec2 uvMin = ImVec2(uvMinX, uvMinY);
+        ImVec2 uvMax = ImVec2(uvMaxX, uvMaxY);
+        THIS->AddImage(Jni::GetTextureRef(env, texRef), pMin, pMax, uvMin, uvMax);
+    */
+
+    private native void nAddImage(ImTextureRef texRef, float pMinX, float pMinY, float pMaxX, float pMaxY, float uvMinX, float uvMinY, float uvMaxX, float uvMaxY, int col); /*MANUAL
+        ImVec2 pMin = ImVec2(pMinX, pMinY);
+        ImVec2 pMax = ImVec2(pMaxX, pMaxY);
+        ImVec2 uvMin = ImVec2(uvMinX, uvMinY);
+        ImVec2 uvMax = ImVec2(uvMaxX, uvMaxY);
+        THIS->AddImage(Jni::GetTextureRef(env, texRef), pMin, pMax, uvMin, uvMax, col);
+    */
+
     public void addImageQuad(final long textureID, final ImVec2 p1, final ImVec2 p2, final ImVec2 p3, final ImVec2 p4) {
         nAddImageQuad(textureID, p1.x, p1.y, p2.x, p2.y, p3.x, p3.y, p4.x, p4.y);
     }
@@ -1180,6 +1260,116 @@ public final class ImDrawList extends ImGuiStruct {
         THIS->AddImageQuad((ImTextureID)(uintptr_t)textureID, p1, p2, p3, p4, uv1, uv2, uv3, uv4, col);
     */
 
+    public void addImageQuad(final ImTextureRef texRef, final ImVec2 p1, final ImVec2 p2, final ImVec2 p3, final ImVec2 p4) {
+        nAddImageQuad(texRef, p1.x, p1.y, p2.x, p2.y, p3.x, p3.y, p4.x, p4.y);
+    }
+
+    public void addImageQuad(final ImTextureRef texRef, final float p1X, final float p1Y, final float p2X, final float p2Y, final float p3X, final float p3Y, final float p4X, final float p4Y) {
+        nAddImageQuad(texRef, p1X, p1Y, p2X, p2Y, p3X, p3Y, p4X, p4Y);
+    }
+
+    public void addImageQuad(final ImTextureRef texRef, final ImVec2 p1, final ImVec2 p2, final ImVec2 p3, final ImVec2 p4, final ImVec2 uv1) {
+        nAddImageQuad(texRef, p1.x, p1.y, p2.x, p2.y, p3.x, p3.y, p4.x, p4.y, uv1.x, uv1.y);
+    }
+
+    public void addImageQuad(final ImTextureRef texRef, final float p1X, final float p1Y, final float p2X, final float p2Y, final float p3X, final float p3Y, final float p4X, final float p4Y, final float uv1X, final float uv1Y) {
+        nAddImageQuad(texRef, p1X, p1Y, p2X, p2Y, p3X, p3Y, p4X, p4Y, uv1X, uv1Y);
+    }
+
+    public void addImageQuad(final ImTextureRef texRef, final ImVec2 p1, final ImVec2 p2, final ImVec2 p3, final ImVec2 p4, final ImVec2 uv1, final ImVec2 uv2) {
+        nAddImageQuad(texRef, p1.x, p1.y, p2.x, p2.y, p3.x, p3.y, p4.x, p4.y, uv1.x, uv1.y, uv2.x, uv2.y);
+    }
+
+    public void addImageQuad(final ImTextureRef texRef, final float p1X, final float p1Y, final float p2X, final float p2Y, final float p3X, final float p3Y, final float p4X, final float p4Y, final float uv1X, final float uv1Y, final float uv2X, final float uv2Y) {
+        nAddImageQuad(texRef, p1X, p1Y, p2X, p2Y, p3X, p3Y, p4X, p4Y, uv1X, uv1Y, uv2X, uv2Y);
+    }
+
+    public void addImageQuad(final ImTextureRef texRef, final ImVec2 p1, final ImVec2 p2, final ImVec2 p3, final ImVec2 p4, final ImVec2 uv1, final ImVec2 uv2, final ImVec2 uv3) {
+        nAddImageQuad(texRef, p1.x, p1.y, p2.x, p2.y, p3.x, p3.y, p4.x, p4.y, uv1.x, uv1.y, uv2.x, uv2.y, uv3.x, uv3.y);
+    }
+
+    public void addImageQuad(final ImTextureRef texRef, final float p1X, final float p1Y, final float p2X, final float p2Y, final float p3X, final float p3Y, final float p4X, final float p4Y, final float uv1X, final float uv1Y, final float uv2X, final float uv2Y, final float uv3X, final float uv3Y) {
+        nAddImageQuad(texRef, p1X, p1Y, p2X, p2Y, p3X, p3Y, p4X, p4Y, uv1X, uv1Y, uv2X, uv2Y, uv3X, uv3Y);
+    }
+
+    public void addImageQuad(final ImTextureRef texRef, final ImVec2 p1, final ImVec2 p2, final ImVec2 p3, final ImVec2 p4, final ImVec2 uv1, final ImVec2 uv2, final ImVec2 uv3, final ImVec2 uv4) {
+        nAddImageQuad(texRef, p1.x, p1.y, p2.x, p2.y, p3.x, p3.y, p4.x, p4.y, uv1.x, uv1.y, uv2.x, uv2.y, uv3.x, uv3.y, uv4.x, uv4.y);
+    }
+
+    public void addImageQuad(final ImTextureRef texRef, final float p1X, final float p1Y, final float p2X, final float p2Y, final float p3X, final float p3Y, final float p4X, final float p4Y, final float uv1X, final float uv1Y, final float uv2X, final float uv2Y, final float uv3X, final float uv3Y, final float uv4X, final float uv4Y) {
+        nAddImageQuad(texRef, p1X, p1Y, p2X, p2Y, p3X, p3Y, p4X, p4Y, uv1X, uv1Y, uv2X, uv2Y, uv3X, uv3Y, uv4X, uv4Y);
+    }
+
+    public void addImageQuad(final ImTextureRef texRef, final ImVec2 p1, final ImVec2 p2, final ImVec2 p3, final ImVec2 p4, final ImVec2 uv1, final ImVec2 uv2, final ImVec2 uv3, final ImVec2 uv4, final int col) {
+        nAddImageQuad(texRef, p1.x, p1.y, p2.x, p2.y, p3.x, p3.y, p4.x, p4.y, uv1.x, uv1.y, uv2.x, uv2.y, uv3.x, uv3.y, uv4.x, uv4.y, col);
+    }
+
+    public void addImageQuad(final ImTextureRef texRef, final float p1X, final float p1Y, final float p2X, final float p2Y, final float p3X, final float p3Y, final float p4X, final float p4Y, final float uv1X, final float uv1Y, final float uv2X, final float uv2Y, final float uv3X, final float uv3Y, final float uv4X, final float uv4Y, final int col) {
+        nAddImageQuad(texRef, p1X, p1Y, p2X, p2Y, p3X, p3Y, p4X, p4Y, uv1X, uv1Y, uv2X, uv2Y, uv3X, uv3Y, uv4X, uv4Y, col);
+    }
+
+    private native void nAddImageQuad(ImTextureRef texRef, float p1X, float p1Y, float p2X, float p2Y, float p3X, float p3Y, float p4X, float p4Y); /*MANUAL
+        ImVec2 p1 = ImVec2(p1X, p1Y);
+        ImVec2 p2 = ImVec2(p2X, p2Y);
+        ImVec2 p3 = ImVec2(p3X, p3Y);
+        ImVec2 p4 = ImVec2(p4X, p4Y);
+        THIS->AddImageQuad(Jni::GetTextureRef(env, texRef), p1, p2, p3, p4);
+    */
+
+    private native void nAddImageQuad(ImTextureRef texRef, float p1X, float p1Y, float p2X, float p2Y, float p3X, float p3Y, float p4X, float p4Y, float uv1X, float uv1Y); /*MANUAL
+        ImVec2 p1 = ImVec2(p1X, p1Y);
+        ImVec2 p2 = ImVec2(p2X, p2Y);
+        ImVec2 p3 = ImVec2(p3X, p3Y);
+        ImVec2 p4 = ImVec2(p4X, p4Y);
+        ImVec2 uv1 = ImVec2(uv1X, uv1Y);
+        THIS->AddImageQuad(Jni::GetTextureRef(env, texRef), p1, p2, p3, p4, uv1);
+    */
+
+    private native void nAddImageQuad(ImTextureRef texRef, float p1X, float p1Y, float p2X, float p2Y, float p3X, float p3Y, float p4X, float p4Y, float uv1X, float uv1Y, float uv2X, float uv2Y); /*MANUAL
+        ImVec2 p1 = ImVec2(p1X, p1Y);
+        ImVec2 p2 = ImVec2(p2X, p2Y);
+        ImVec2 p3 = ImVec2(p3X, p3Y);
+        ImVec2 p4 = ImVec2(p4X, p4Y);
+        ImVec2 uv1 = ImVec2(uv1X, uv1Y);
+        ImVec2 uv2 = ImVec2(uv2X, uv2Y);
+        THIS->AddImageQuad(Jni::GetTextureRef(env, texRef), p1, p2, p3, p4, uv1, uv2);
+    */
+
+    private native void nAddImageQuad(ImTextureRef texRef, float p1X, float p1Y, float p2X, float p2Y, float p3X, float p3Y, float p4X, float p4Y, float uv1X, float uv1Y, float uv2X, float uv2Y, float uv3X, float uv3Y); /*MANUAL
+        ImVec2 p1 = ImVec2(p1X, p1Y);
+        ImVec2 p2 = ImVec2(p2X, p2Y);
+        ImVec2 p3 = ImVec2(p3X, p3Y);
+        ImVec2 p4 = ImVec2(p4X, p4Y);
+        ImVec2 uv1 = ImVec2(uv1X, uv1Y);
+        ImVec2 uv2 = ImVec2(uv2X, uv2Y);
+        ImVec2 uv3 = ImVec2(uv3X, uv3Y);
+        THIS->AddImageQuad(Jni::GetTextureRef(env, texRef), p1, p2, p3, p4, uv1, uv2, uv3);
+    */
+
+    private native void nAddImageQuad(ImTextureRef texRef, float p1X, float p1Y, float p2X, float p2Y, float p3X, float p3Y, float p4X, float p4Y, float uv1X, float uv1Y, float uv2X, float uv2Y, float uv3X, float uv3Y, float uv4X, float uv4Y); /*MANUAL
+        ImVec2 p1 = ImVec2(p1X, p1Y);
+        ImVec2 p2 = ImVec2(p2X, p2Y);
+        ImVec2 p3 = ImVec2(p3X, p3Y);
+        ImVec2 p4 = ImVec2(p4X, p4Y);
+        ImVec2 uv1 = ImVec2(uv1X, uv1Y);
+        ImVec2 uv2 = ImVec2(uv2X, uv2Y);
+        ImVec2 uv3 = ImVec2(uv3X, uv3Y);
+        ImVec2 uv4 = ImVec2(uv4X, uv4Y);
+        THIS->AddImageQuad(Jni::GetTextureRef(env, texRef), p1, p2, p3, p4, uv1, uv2, uv3, uv4);
+    */
+
+    private native void nAddImageQuad(ImTextureRef texRef, float p1X, float p1Y, float p2X, float p2Y, float p3X, float p3Y, float p4X, float p4Y, float uv1X, float uv1Y, float uv2X, float uv2Y, float uv3X, float uv3Y, float uv4X, float uv4Y, int col); /*MANUAL
+        ImVec2 p1 = ImVec2(p1X, p1Y);
+        ImVec2 p2 = ImVec2(p2X, p2Y);
+        ImVec2 p3 = ImVec2(p3X, p3Y);
+        ImVec2 p4 = ImVec2(p4X, p4Y);
+        ImVec2 uv1 = ImVec2(uv1X, uv1Y);
+        ImVec2 uv2 = ImVec2(uv2X, uv2Y);
+        ImVec2 uv3 = ImVec2(uv3X, uv3Y);
+        ImVec2 uv4 = ImVec2(uv4X, uv4Y);
+        THIS->AddImageQuad(Jni::GetTextureRef(env, texRef), p1, p2, p3, p4, uv1, uv2, uv3, uv4, col);
+    */
+
     public void addImageRounded(final long textureID, final ImVec2 pMin, final ImVec2 pMax, final ImVec2 uvMin, final ImVec2 uvMax, final int col, final float rounding) {
         nAddImageRounded(textureID, pMin.x, pMin.y, pMax.x, pMax.y, uvMin.x, uvMin.y, uvMax.x, uvMax.y, col, rounding);
     }
@@ -1210,6 +1400,38 @@ public final class ImDrawList extends ImGuiStruct {
         ImVec2 uvMin = ImVec2(uvMinX, uvMinY);
         ImVec2 uvMax = ImVec2(uvMaxX, uvMaxY);
         THIS->AddImageRounded((ImTextureID)(uintptr_t)textureID, pMin, pMax, uvMin, uvMax, col, rounding, imDrawFlags);
+    */
+
+    public void addImageRounded(final ImTextureRef texRef, final ImVec2 pMin, final ImVec2 pMax, final ImVec2 uvMin, final ImVec2 uvMax, final int col, final float rounding) {
+        nAddImageRounded(texRef, pMin.x, pMin.y, pMax.x, pMax.y, uvMin.x, uvMin.y, uvMax.x, uvMax.y, col, rounding);
+    }
+
+    public void addImageRounded(final ImTextureRef texRef, final float pMinX, final float pMinY, final float pMaxX, final float pMaxY, final float uvMinX, final float uvMinY, final float uvMaxX, final float uvMaxY, final int col, final float rounding) {
+        nAddImageRounded(texRef, pMinX, pMinY, pMaxX, pMaxY, uvMinX, uvMinY, uvMaxX, uvMaxY, col, rounding);
+    }
+
+    public void addImageRounded(final ImTextureRef texRef, final ImVec2 pMin, final ImVec2 pMax, final ImVec2 uvMin, final ImVec2 uvMax, final int col, final float rounding, final int imDrawFlags) {
+        nAddImageRounded(texRef, pMin.x, pMin.y, pMax.x, pMax.y, uvMin.x, uvMin.y, uvMax.x, uvMax.y, col, rounding, imDrawFlags);
+    }
+
+    public void addImageRounded(final ImTextureRef texRef, final float pMinX, final float pMinY, final float pMaxX, final float pMaxY, final float uvMinX, final float uvMinY, final float uvMaxX, final float uvMaxY, final int col, final float rounding, final int imDrawFlags) {
+        nAddImageRounded(texRef, pMinX, pMinY, pMaxX, pMaxY, uvMinX, uvMinY, uvMaxX, uvMaxY, col, rounding, imDrawFlags);
+    }
+
+    private native void nAddImageRounded(ImTextureRef texRef, float pMinX, float pMinY, float pMaxX, float pMaxY, float uvMinX, float uvMinY, float uvMaxX, float uvMaxY, int col, float rounding); /*MANUAL
+        ImVec2 pMin = ImVec2(pMinX, pMinY);
+        ImVec2 pMax = ImVec2(pMaxX, pMaxY);
+        ImVec2 uvMin = ImVec2(uvMinX, uvMinY);
+        ImVec2 uvMax = ImVec2(uvMaxX, uvMaxY);
+        THIS->AddImageRounded(Jni::GetTextureRef(env, texRef), pMin, pMax, uvMin, uvMax, col, rounding);
+    */
+
+    private native void nAddImageRounded(ImTextureRef texRef, float pMinX, float pMinY, float pMaxX, float pMaxY, float uvMinX, float uvMinY, float uvMaxX, float uvMaxY, int col, float rounding, int imDrawFlags); /*MANUAL
+        ImVec2 pMin = ImVec2(pMinX, pMinY);
+        ImVec2 pMax = ImVec2(pMaxX, pMaxY);
+        ImVec2 uvMin = ImVec2(uvMinX, uvMinY);
+        ImVec2 uvMax = ImVec2(uvMaxX, uvMaxY);
+        THIS->AddImageRounded(Jni::GetTextureRef(env, texRef), pMin, pMax, uvMin, uvMax, col, rounding, imDrawFlags);
     */
 
     // Stateful path API, add points then finish with PathFillConvex() or PathStroke()
@@ -1647,6 +1869,98 @@ public final class ImDrawList extends ImGuiStruct {
         ImVec2 uv = ImVec2(uvX, uvY);
         THIS->PrimVtx(pos, uv, col);
     */
+
+    public ImDrawCmd getCmd(int index) {
+        return new ImDrawCmd(nGetCmd(index));
+    }
+
+    private native long nGetCmd(int index); /*
+        if (!Jni::CheckIndex(env, index, THIS->CmdBuffer.Size)) return 0;
+        return (uintptr_t)(&THIS->CmdBuffer[index]);
+    */
+
+    public ImDrawCmdHeader getCmdHeader() {
+        return new ImDrawCmdHeader(nGetCmdHeader());
+    }
+
+    private native long nGetCmdHeader(); /*
+        return (uintptr_t)(&THIS->_CmdHeader);
+    */
+
+    public native int getTextureStackSize(); /*
+        return THIS->_TextureStack.Size;
+    */
+
+    public native ImTextureRef getTextureStack(int index); /*
+        if (!Jni::CheckIndex(env, index, THIS->_TextureStack.Size)) return nullptr;
+        return Jni::NewTextureRef(env, THIS->_TextureStack[index]);
+    */
+
+    public void pushTexture(final ImTextureRef texRef) {
+        nPushTexture(texRef);
+    }
+
+    private native void nPushTexture(ImTextureRef texRef); /*
+        THIS->PushTexture(Jni::GetTextureRef(env, texRef));
+    */
+
+    public void popTexture() {
+        nPopTexture();
+    }
+
+    private native void nPopTexture(); /*
+        THIS->PopTexture();
+    */
+
+    public void setTexture(final ImTextureRef texRef) {
+        nSetTexture(texRef);
+    }
+
+    private native void nSetTexture(ImTextureRef texRef); /*
+        THIS->_SetTexture(Jni::GetTextureRef(env, texRef));
+    */
+
+    public native void addCallback(long callback, long userData, long size); /*
+        THIS->AddCallback((ImDrawCallback)(uintptr_t)callback, (void*)(uintptr_t)userData, (size_t)size);
+    */
+
+
+
+    public ImDrawListSharedData getSharedData() {
+        return new ImDrawListSharedData(nGetSharedData());
+    }
+
+    private native long nGetSharedData(); /*
+        return (uintptr_t)(THIS->_Data);
+    */
+
+    public void addText(final ImFont font, final float size, final ImVec2 pos, final int color, final ByteBuffer text, final int begin, final int end, final float wrapWidth, final ImVec4 clip) {
+        nAddTextUtf8(font == null ? 0 : font.ptr, size, pos.x, pos.y, color, text, begin, end, wrapWidth, clip);
+    }
+
+    private native void nAddTextUtf8(long font, float size, float x, float y, int color, ByteBuffer text, int begin, int end, float wrapWidth, ImVec4 clip); /*MANUAL
+        if (!Jni::CheckTextRange(env, text, begin, end)) return;
+        const char* bytes = Jni::TextBytes(env, text);
+        ImVec4 r;
+        if (clip) Jni::ImVec4Cpy(env, clip, &r);
+        THIS->AddText((ImFont*)(uintptr_t)font, size, ImVec2(x, y), color, bytes + begin, bytes + end, wrapWidth, clip ? &r : nullptr);
+    */
+
+    public native void addResetRenderStateCallback(); /*
+        THIS->AddCallback(ImDrawCallback_ResetRenderState, nullptr);
+    */
+
+    public native int getCmdBufferSize(); /*
+        return THIS->CmdBuffer.Size;
+    */
+
+    public ImVectorView<ImTextureRef> getTextureStack() {
+        return new ImVectorView<>(this::getTextureStackSize, this::getTextureStack);
+    }
+
+    public ImVectorView<ImDrawCmd> getCmdBuffer() {
+        return new ImVectorView<>(this::getCmdBufferSize, this::getCmd);
+    }
 
     /*JNI
         #undef THIS

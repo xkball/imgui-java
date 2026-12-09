@@ -2,6 +2,7 @@ package imgui;
 
 import imgui.assertion.ImAssertCallback;
 import imgui.callback.ImGuiInputTextCallback;
+import imgui.internal.ImDrawListSharedData;
 import imgui.internal.ImGuiContext;
 import imgui.type.ImBoolean;
 import imgui.type.ImDouble;
@@ -1917,11 +1918,11 @@ public class ImGui {
      * pre-1.92 behavior of using the font's original AddFont size.
      */
     public static void pushFont(final ImFont font, final float size) {
-        nPushFont(font.ptr, size);
+        nPushFont(font == null ? 0 : font.ptr, size);
     }
 
     private static native void nPushFont(long font, float size); /*
-        ImGui::PushFont(reinterpret_cast<ImFont*>(font), size);
+        ImGui::PushFont((ImFont*)(uintptr_t)font, size);
     */
 
     public static void popFont() {
@@ -3351,6 +3352,48 @@ public class ImGui {
         ImGui::Image((ImTextureID)(uintptr_t)userTextureId, imageSize, uv0, uv1);
     */
 
+    public static void image(final ImTextureRef texRef, final ImVec2 imageSize) {
+        nImage(texRef, imageSize.x, imageSize.y);
+    }
+
+    public static void image(final ImTextureRef texRef, final float imageSizeX, final float imageSizeY) {
+        nImage(texRef, imageSizeX, imageSizeY);
+    }
+
+    public static void image(final ImTextureRef texRef, final ImVec2 imageSize, final ImVec2 uv0) {
+        nImage(texRef, imageSize.x, imageSize.y, uv0.x, uv0.y);
+    }
+
+    public static void image(final ImTextureRef texRef, final float imageSizeX, final float imageSizeY, final float uv0X, final float uv0Y) {
+        nImage(texRef, imageSizeX, imageSizeY, uv0X, uv0Y);
+    }
+
+    public static void image(final ImTextureRef texRef, final ImVec2 imageSize, final ImVec2 uv0, final ImVec2 uv1) {
+        nImage(texRef, imageSize.x, imageSize.y, uv0.x, uv0.y, uv1.x, uv1.y);
+    }
+
+    public static void image(final ImTextureRef texRef, final float imageSizeX, final float imageSizeY, final float uv0X, final float uv0Y, final float uv1X, final float uv1Y) {
+        nImage(texRef, imageSizeX, imageSizeY, uv0X, uv0Y, uv1X, uv1Y);
+    }
+
+    private static native void nImage(ImTextureRef texRef, float imageSizeX, float imageSizeY); /*MANUAL
+        ImVec2 imageSize = ImVec2(imageSizeX, imageSizeY);
+        ImGui::Image(Jni::GetTextureRef(env, texRef), imageSize);
+    */
+
+    private static native void nImage(ImTextureRef texRef, float imageSizeX, float imageSizeY, float uv0X, float uv0Y); /*MANUAL
+        ImVec2 imageSize = ImVec2(imageSizeX, imageSizeY);
+        ImVec2 uv0 = ImVec2(uv0X, uv0Y);
+        ImGui::Image(Jni::GetTextureRef(env, texRef), imageSize, uv0);
+    */
+
+    private static native void nImage(ImTextureRef texRef, float imageSizeX, float imageSizeY, float uv0X, float uv0Y, float uv1X, float uv1Y); /*MANUAL
+        ImVec2 imageSize = ImVec2(imageSizeX, imageSizeY);
+        ImVec2 uv0 = ImVec2(uv0X, uv0Y);
+        ImVec2 uv1 = ImVec2(uv1X, uv1Y);
+        ImGui::Image(Jni::GetTextureRef(env, texRef), imageSize, uv0, uv1);
+    */
+
     public static void imageWithBg(final long userTextureId, final ImVec2 imageSize) {
         nImageWithBg(userTextureId, imageSize.x, imageSize.y);
     }
@@ -3424,6 +3467,81 @@ public class ImGui {
         ImVec4 bgCol = ImVec4(bgColX, bgColY, bgColZ, bgColW);
         ImVec4 tintCol = ImVec4(tintColX, tintColY, tintColZ, tintColW);
         ImGui::ImageWithBg((ImTextureID)(uintptr_t)userTextureId, imageSize, uv0, uv1, bgCol, tintCol);
+    */
+
+    public static void imageWithBg(final ImTextureRef texRef, final ImVec2 imageSize) {
+        nImageWithBg(texRef, imageSize.x, imageSize.y);
+    }
+
+    public static void imageWithBg(final ImTextureRef texRef, final float imageSizeX, final float imageSizeY) {
+        nImageWithBg(texRef, imageSizeX, imageSizeY);
+    }
+
+    public static void imageWithBg(final ImTextureRef texRef, final ImVec2 imageSize, final ImVec2 uv0) {
+        nImageWithBg(texRef, imageSize.x, imageSize.y, uv0.x, uv0.y);
+    }
+
+    public static void imageWithBg(final ImTextureRef texRef, final float imageSizeX, final float imageSizeY, final float uv0X, final float uv0Y) {
+        nImageWithBg(texRef, imageSizeX, imageSizeY, uv0X, uv0Y);
+    }
+
+    public static void imageWithBg(final ImTextureRef texRef, final ImVec2 imageSize, final ImVec2 uv0, final ImVec2 uv1) {
+        nImageWithBg(texRef, imageSize.x, imageSize.y, uv0.x, uv0.y, uv1.x, uv1.y);
+    }
+
+    public static void imageWithBg(final ImTextureRef texRef, final float imageSizeX, final float imageSizeY, final float uv0X, final float uv0Y, final float uv1X, final float uv1Y) {
+        nImageWithBg(texRef, imageSizeX, imageSizeY, uv0X, uv0Y, uv1X, uv1Y);
+    }
+
+    public static void imageWithBg(final ImTextureRef texRef, final ImVec2 imageSize, final ImVec2 uv0, final ImVec2 uv1, final ImVec4 bgCol) {
+        nImageWithBg(texRef, imageSize.x, imageSize.y, uv0.x, uv0.y, uv1.x, uv1.y, bgCol.x, bgCol.y, bgCol.z, bgCol.w);
+    }
+
+    public static void imageWithBg(final ImTextureRef texRef, final float imageSizeX, final float imageSizeY, final float uv0X, final float uv0Y, final float uv1X, final float uv1Y, final float bgColX, final float bgColY, final float bgColZ, final float bgColW) {
+        nImageWithBg(texRef, imageSizeX, imageSizeY, uv0X, uv0Y, uv1X, uv1Y, bgColX, bgColY, bgColZ, bgColW);
+    }
+
+    public static void imageWithBg(final ImTextureRef texRef, final ImVec2 imageSize, final ImVec2 uv0, final ImVec2 uv1, final ImVec4 bgCol, final ImVec4 tintCol) {
+        nImageWithBg(texRef, imageSize.x, imageSize.y, uv0.x, uv0.y, uv1.x, uv1.y, bgCol.x, bgCol.y, bgCol.z, bgCol.w, tintCol.x, tintCol.y, tintCol.z, tintCol.w);
+    }
+
+    public static void imageWithBg(final ImTextureRef texRef, final float imageSizeX, final float imageSizeY, final float uv0X, final float uv0Y, final float uv1X, final float uv1Y, final float bgColX, final float bgColY, final float bgColZ, final float bgColW, final float tintColX, final float tintColY, final float tintColZ, final float tintColW) {
+        nImageWithBg(texRef, imageSizeX, imageSizeY, uv0X, uv0Y, uv1X, uv1Y, bgColX, bgColY, bgColZ, bgColW, tintColX, tintColY, tintColZ, tintColW);
+    }
+
+    private static native void nImageWithBg(ImTextureRef texRef, float imageSizeX, float imageSizeY); /*MANUAL
+        ImVec2 imageSize = ImVec2(imageSizeX, imageSizeY);
+        ImGui::ImageWithBg(Jni::GetTextureRef(env, texRef), imageSize);
+    */
+
+    private static native void nImageWithBg(ImTextureRef texRef, float imageSizeX, float imageSizeY, float uv0X, float uv0Y); /*MANUAL
+        ImVec2 imageSize = ImVec2(imageSizeX, imageSizeY);
+        ImVec2 uv0 = ImVec2(uv0X, uv0Y);
+        ImGui::ImageWithBg(Jni::GetTextureRef(env, texRef), imageSize, uv0);
+    */
+
+    private static native void nImageWithBg(ImTextureRef texRef, float imageSizeX, float imageSizeY, float uv0X, float uv0Y, float uv1X, float uv1Y); /*MANUAL
+        ImVec2 imageSize = ImVec2(imageSizeX, imageSizeY);
+        ImVec2 uv0 = ImVec2(uv0X, uv0Y);
+        ImVec2 uv1 = ImVec2(uv1X, uv1Y);
+        ImGui::ImageWithBg(Jni::GetTextureRef(env, texRef), imageSize, uv0, uv1);
+    */
+
+    private static native void nImageWithBg(ImTextureRef texRef, float imageSizeX, float imageSizeY, float uv0X, float uv0Y, float uv1X, float uv1Y, float bgColX, float bgColY, float bgColZ, float bgColW); /*MANUAL
+        ImVec2 imageSize = ImVec2(imageSizeX, imageSizeY);
+        ImVec2 uv0 = ImVec2(uv0X, uv0Y);
+        ImVec2 uv1 = ImVec2(uv1X, uv1Y);
+        ImVec4 bgCol = ImVec4(bgColX, bgColY, bgColZ, bgColW);
+        ImGui::ImageWithBg(Jni::GetTextureRef(env, texRef), imageSize, uv0, uv1, bgCol);
+    */
+
+    private static native void nImageWithBg(ImTextureRef texRef, float imageSizeX, float imageSizeY, float uv0X, float uv0Y, float uv1X, float uv1Y, float bgColX, float bgColY, float bgColZ, float bgColW, float tintColX, float tintColY, float tintColZ, float tintColW); /*MANUAL
+        ImVec2 imageSize = ImVec2(imageSizeX, imageSizeY);
+        ImVec2 uv0 = ImVec2(uv0X, uv0Y);
+        ImVec2 uv1 = ImVec2(uv1X, uv1Y);
+        ImVec4 bgCol = ImVec4(bgColX, bgColY, bgColZ, bgColW);
+        ImVec4 tintCol = ImVec4(tintColX, tintColY, tintColZ, tintColW);
+        ImGui::ImageWithBg(Jni::GetTextureRef(env, texRef), imageSize, uv0, uv1, bgCol, tintCol);
     */
 
     public static boolean imageButton(final String strId, final long userTextureId, final ImVec2 imageSize) {
@@ -3512,6 +3630,96 @@ public class ImGui {
         ImVec4 bgCol = ImVec4(bgColX, bgColY, bgColZ, bgColW);
         ImVec4 tintCol = ImVec4(tintColX, tintColY, tintColZ, tintColW);
         auto _result = ImGui::ImageButton(strId, (ImTextureID)(uintptr_t)userTextureId, imageSize, uv0, uv1, bgCol, tintCol);
+        if (strId != NULL) env->ReleaseStringUTFChars(obj_strId, strId);
+        return _result;
+    */
+
+    public static boolean imageButton(final String strId, final ImTextureRef texRef, final ImVec2 imageSize) {
+        return nImageButton(strId, texRef, imageSize.x, imageSize.y);
+    }
+
+    public static boolean imageButton(final String strId, final ImTextureRef texRef, final float imageSizeX, final float imageSizeY) {
+        return nImageButton(strId, texRef, imageSizeX, imageSizeY);
+    }
+
+    public static boolean imageButton(final String strId, final ImTextureRef texRef, final ImVec2 imageSize, final ImVec2 uv0) {
+        return nImageButton(strId, texRef, imageSize.x, imageSize.y, uv0.x, uv0.y);
+    }
+
+    public static boolean imageButton(final String strId, final ImTextureRef texRef, final float imageSizeX, final float imageSizeY, final float uv0X, final float uv0Y) {
+        return nImageButton(strId, texRef, imageSizeX, imageSizeY, uv0X, uv0Y);
+    }
+
+    public static boolean imageButton(final String strId, final ImTextureRef texRef, final ImVec2 imageSize, final ImVec2 uv0, final ImVec2 uv1) {
+        return nImageButton(strId, texRef, imageSize.x, imageSize.y, uv0.x, uv0.y, uv1.x, uv1.y);
+    }
+
+    public static boolean imageButton(final String strId, final ImTextureRef texRef, final float imageSizeX, final float imageSizeY, final float uv0X, final float uv0Y, final float uv1X, final float uv1Y) {
+        return nImageButton(strId, texRef, imageSizeX, imageSizeY, uv0X, uv0Y, uv1X, uv1Y);
+    }
+
+    public static boolean imageButton(final String strId, final ImTextureRef texRef, final ImVec2 imageSize, final ImVec2 uv0, final ImVec2 uv1, final ImVec4 bgCol) {
+        return nImageButton(strId, texRef, imageSize.x, imageSize.y, uv0.x, uv0.y, uv1.x, uv1.y, bgCol.x, bgCol.y, bgCol.z, bgCol.w);
+    }
+
+    public static boolean imageButton(final String strId, final ImTextureRef texRef, final float imageSizeX, final float imageSizeY, final float uv0X, final float uv0Y, final float uv1X, final float uv1Y, final float bgColX, final float bgColY, final float bgColZ, final float bgColW) {
+        return nImageButton(strId, texRef, imageSizeX, imageSizeY, uv0X, uv0Y, uv1X, uv1Y, bgColX, bgColY, bgColZ, bgColW);
+    }
+
+    public static boolean imageButton(final String strId, final ImTextureRef texRef, final ImVec2 imageSize, final ImVec2 uv0, final ImVec2 uv1, final ImVec4 bgCol, final ImVec4 tintCol) {
+        return nImageButton(strId, texRef, imageSize.x, imageSize.y, uv0.x, uv0.y, uv1.x, uv1.y, bgCol.x, bgCol.y, bgCol.z, bgCol.w, tintCol.x, tintCol.y, tintCol.z, tintCol.w);
+    }
+
+    public static boolean imageButton(final String strId, final ImTextureRef texRef, final float imageSizeX, final float imageSizeY, final float uv0X, final float uv0Y, final float uv1X, final float uv1Y, final float bgColX, final float bgColY, final float bgColZ, final float bgColW, final float tintColX, final float tintColY, final float tintColZ, final float tintColW) {
+        return nImageButton(strId, texRef, imageSizeX, imageSizeY, uv0X, uv0Y, uv1X, uv1Y, bgColX, bgColY, bgColZ, bgColW, tintColX, tintColY, tintColZ, tintColW);
+    }
+
+    private static native boolean nImageButton(String obj_strId, ImTextureRef texRef, float imageSizeX, float imageSizeY); /*MANUAL
+        auto strId = obj_strId == NULL ? NULL : (char*)env->GetStringUTFChars(obj_strId, JNI_FALSE);
+        ImVec2 imageSize = ImVec2(imageSizeX, imageSizeY);
+        auto _result = ImGui::ImageButton(strId, Jni::GetTextureRef(env, texRef), imageSize);
+        if (strId != NULL) env->ReleaseStringUTFChars(obj_strId, strId);
+        return _result;
+    */
+
+    private static native boolean nImageButton(String obj_strId, ImTextureRef texRef, float imageSizeX, float imageSizeY, float uv0X, float uv0Y); /*MANUAL
+        auto strId = obj_strId == NULL ? NULL : (char*)env->GetStringUTFChars(obj_strId, JNI_FALSE);
+        ImVec2 imageSize = ImVec2(imageSizeX, imageSizeY);
+        ImVec2 uv0 = ImVec2(uv0X, uv0Y);
+        auto _result = ImGui::ImageButton(strId, Jni::GetTextureRef(env, texRef), imageSize, uv0);
+        if (strId != NULL) env->ReleaseStringUTFChars(obj_strId, strId);
+        return _result;
+    */
+
+    private static native boolean nImageButton(String obj_strId, ImTextureRef texRef, float imageSizeX, float imageSizeY, float uv0X, float uv0Y, float uv1X, float uv1Y); /*MANUAL
+        auto strId = obj_strId == NULL ? NULL : (char*)env->GetStringUTFChars(obj_strId, JNI_FALSE);
+        ImVec2 imageSize = ImVec2(imageSizeX, imageSizeY);
+        ImVec2 uv0 = ImVec2(uv0X, uv0Y);
+        ImVec2 uv1 = ImVec2(uv1X, uv1Y);
+        auto _result = ImGui::ImageButton(strId, Jni::GetTextureRef(env, texRef), imageSize, uv0, uv1);
+        if (strId != NULL) env->ReleaseStringUTFChars(obj_strId, strId);
+        return _result;
+    */
+
+    private static native boolean nImageButton(String obj_strId, ImTextureRef texRef, float imageSizeX, float imageSizeY, float uv0X, float uv0Y, float uv1X, float uv1Y, float bgColX, float bgColY, float bgColZ, float bgColW); /*MANUAL
+        auto strId = obj_strId == NULL ? NULL : (char*)env->GetStringUTFChars(obj_strId, JNI_FALSE);
+        ImVec2 imageSize = ImVec2(imageSizeX, imageSizeY);
+        ImVec2 uv0 = ImVec2(uv0X, uv0Y);
+        ImVec2 uv1 = ImVec2(uv1X, uv1Y);
+        ImVec4 bgCol = ImVec4(bgColX, bgColY, bgColZ, bgColW);
+        auto _result = ImGui::ImageButton(strId, Jni::GetTextureRef(env, texRef), imageSize, uv0, uv1, bgCol);
+        if (strId != NULL) env->ReleaseStringUTFChars(obj_strId, strId);
+        return _result;
+    */
+
+    private static native boolean nImageButton(String obj_strId, ImTextureRef texRef, float imageSizeX, float imageSizeY, float uv0X, float uv0Y, float uv1X, float uv1Y, float bgColX, float bgColY, float bgColZ, float bgColW, float tintColX, float tintColY, float tintColZ, float tintColW); /*MANUAL
+        auto strId = obj_strId == NULL ? NULL : (char*)env->GetStringUTFChars(obj_strId, JNI_FALSE);
+        ImVec2 imageSize = ImVec2(imageSizeX, imageSizeY);
+        ImVec2 uv0 = ImVec2(uv0X, uv0Y);
+        ImVec2 uv1 = ImVec2(uv1X, uv1Y);
+        ImVec4 bgCol = ImVec4(bgColX, bgColY, bgColZ, bgColW);
+        ImVec4 tintCol = ImVec4(tintColX, tintColY, tintColZ, tintColW);
+        auto _result = ImGui::ImageButton(strId, Jni::GetTextureRef(env, texRef), imageSize, uv0, uv1, bgCol, tintCol);
         if (strId != NULL) env->ReleaseStringUTFChars(obj_strId, strId);
         return _result;
     */
@@ -13831,4 +14039,37 @@ public class ImGui {
     private static native long nFindViewportByPlatformHandle(long platformHandle); /*
         return (uintptr_t)ImGui::FindViewportByPlatformHandle((void*)platformHandle);
     */
+
+    public static ImFontBaked getFontBaked() {
+        return new ImFontBaked(nGetFontBaked());
+    }
+
+    private static native long nGetFontBaked(); /*
+        return (uintptr_t)ImGui::GetFontBaked();
+    */
+
+    public static native float getFontSizeFloat(); /*
+        return ImGui::GetFontSize();
+    */
+
+    public static ImDrawListSharedData getDrawListSharedData() {
+        return new ImDrawListSharedData(nGetDrawListSharedData());
+    }
+
+    private static native long nGetDrawListSharedData(); /*
+        return (uintptr_t)ImGui::GetDrawListSharedData();
+    */
+
+    public static native long memAlloc(long size); /*
+        if (size < 0 || (uint64_t)size > SIZE_MAX) {
+            env->ThrowNew(env->FindClass("java/lang/IllegalArgumentException"), "Invalid allocation size");
+            return 0;
+        }
+        return (uintptr_t)ImGui::MemAlloc((size_t)size);
+    */
+
+    public static native void memFree(long address); /*
+        ImGui::MemFree((void*)(uintptr_t)address);
+    */
+
 }

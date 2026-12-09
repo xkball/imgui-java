@@ -1,6 +1,6 @@
 package imgui;
 
-import imgui.binding.ImGuiStructDestroyable;
+import imgui.binding.ImGuiOwnedStruct;
 
 /**
  * Helper: Key-Value storage
@@ -12,7 +12,7 @@ import imgui.binding.ImGuiStructDestroyable;
  * - You want to store custom debug data easily without adding or editing structures in your code (probably not efficient, but convenient)
  * Types are NOT stored, so it is up to you to make sure your Key don't collide with different types.
  */
-public final class ImGuiStorage extends ImGuiStructDestroyable {
+public final class ImGuiStorage extends ImGuiOwnedStruct {
     public ImGuiStorage() {
         super();
     }
@@ -139,6 +139,11 @@ public final class ImGuiStorage extends ImGuiStructDestroyable {
 
     private native void nSetAllInt(int val); /*
         THIS->SetAllInt(val);
+    */
+
+    @Override
+    protected native void delete(); /*
+        delete THIS;
     */
 
     /*JNI

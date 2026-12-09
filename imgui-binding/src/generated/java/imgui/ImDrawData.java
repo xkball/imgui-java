@@ -383,6 +383,31 @@ public final class ImDrawData extends ImGuiStruct {
         THIS->ScaleClipRects(fbScale);
     */
 
+    public ImTextureDataList getTextures() {
+        return new ImTextureDataList(nGetTextures());
+    }
+
+    private native long nGetTextures(); /*
+        return (uintptr_t)(THIS->Textures);
+    */
+
+    public void setTextures(final ImTextureDataList textures) {
+        nSetTextures(textures == null ? 0 : textures.ptr);
+    }
+
+    private native void nSetTextures(long address); /*
+        THIS->Textures = (ImVector<ImTextureData*>*)(uintptr_t)address;
+    */
+
+    public ImDrawList getCmdList(int index) {
+        return new ImDrawList(nGetCmdList(index));
+    }
+
+    private native long nGetCmdList(int index); /*
+        if (!Jni::CheckIndex(env, index, THIS->CmdLists.Size)) return 0;
+        return (uintptr_t)(THIS->CmdLists[index]);
+    */
+
     /*JNI
         #undef THIS
      */

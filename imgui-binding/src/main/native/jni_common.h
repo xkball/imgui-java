@@ -29,6 +29,13 @@
 
 namespace Jni
 {
+    ImTextureRef GetTextureRef(JNIEnv* env, jobject ref);
+    jobject NewTextureRef(JNIEnv* env, ImTextureRef ref);
+
+    bool CheckIndex(JNIEnv* env, jint index, jint size);
+    bool CheckTextRange(JNIEnv* env, jobject buffer, jint begin, jint end);
+    const char* TextBytes(JNIEnv* env, jobject buffer);
+
     void InitCommon(JNIEnv* env);
 
     void ImVec2Cpy(JNIEnv* env, ImVec2* src, jobject dst);

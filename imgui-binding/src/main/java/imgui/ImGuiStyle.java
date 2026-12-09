@@ -441,6 +441,9 @@ public final class ImGuiStyle extends ImGuiStructDestroyable {
     @BindingMethod
     public native void ScaleAllSizes(float scaleFactor);
 
+    @BindingField
+    public float FontSizeBase;
+
     /*JNI
         #undef THIS
      */

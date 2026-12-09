@@ -2,8 +2,14 @@ package imgui.internal;
 
 import imgui.ImDrawList;
 import imgui.ImFont;
+import imgui.ImFontAtlas;
+import imgui.ImFontAtlasRect;
+import imgui.ImFontBaked;
+import imgui.ImFontGlyph;
 import imgui.ImGuiPlatformMonitor;
 import imgui.ImGuiViewport;
+import imgui.ImTextureData;
+import imgui.ImTextureRef;
 import imgui.ImVec2;
 import imgui.ImVec4;
 import imgui.binding.annotation.ArgValue;
@@ -392,6 +398,16 @@ public final class ImGui extends imgui.ImGui {
                                                @ArgValue(staticCast = "ImGuiButtonFlags") int flags);
 
     @BindingMethod
+    public static native boolean ImageButtonEx(@ArgValue(callPrefix = "(ImGuiID)") int id,
+                                               @ArgValue(callValue = "Jni::GetTextureRef(env, texRef)") ImTextureRef texRef,
+                                               ImVec2 size,
+                                               ImVec2 uv0,
+                                               ImVec2 uv1,
+                                               ImVec4 bgCol,
+                                               ImVec4 tintCol,
+                                               @OptArg @ArgValue(staticCast = "ImGuiButtonFlags") int flags);
+
+    @BindingMethod
     public static native void SeparatorEx(@ArgValue(staticCast = "ImGuiSeparatorFlags") int flags, @OptArg float thickness);
 
     @BindingMethod
@@ -432,4 +448,53 @@ public final class ImGui extends imgui.ImGui {
 
     @BindingMethod
     public static native void ShadeVertsTransformPos(ImDrawList drawList, int vertStartIdx, int vertEndIdx, ImVec2 pivotIn, float cosA, float sinA, ImVec2 pivotOut);
+
+    @BindingMethod
+    public static native void RegisterUserTexture(ImTextureData tex);
+
+    @BindingMethod
+    public static native void UnregisterUserTexture(ImTextureData tex);
+
+    @BindingMethod
+    public static native void RegisterFontAtlas(ImFontAtlas atlas);
+
+    @BindingMethod
+    public static native void UnregisterFontAtlas(ImFontAtlas atlas);
+
+    @BindingMethod
+    public static native void UpdateCurrentFontSize(float restoreFontSizeAfterScaling);
+
+    @BindingMethod
+    public static native void SetFontRasterizerDensity(float rasterizerDensity);
+
+    @BindingMethod
+    public static native float GetFontRasterizerDensity();
+
+    @BindingMethod
+    public static native float GetRoundedFontSize(float size);
+
+    @BindingMethod
+    public static native void PushPasswordFont();
+
+    @BindingMethod
+    public static native void PopPasswordFont();
+
+    @BindingMethod
+    public static native void ShowFontAtlas(ImFontAtlas atlas);
+
+    @BindingMethod
+    public static native long DebugTextureIDToU64(long texId);
+
+    @BindingMethod
+    public static native void DebugNodeFont(ImFont font);
+
+    @BindingMethod
+    public static native void DebugNodeFontGlyphsForSrcMask(ImFont font, ImFontBaked baked, int srcMask);
+
+    @BindingMethod
+    public static native void DebugNodeFontGlyph(ImFont font, ImFontGlyph glyph);
+
+    @BindingMethod
+    public static native void DebugNodeTexture(ImTextureData tex, int intId, @OptArg ImFontAtlasRect highlightRect);
+
 }

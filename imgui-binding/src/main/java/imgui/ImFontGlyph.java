@@ -1,6 +1,6 @@
 package imgui;
 
-import imgui.binding.ImGuiStructDestroyable;
+import imgui.binding.ImGuiOwnedStruct;
 import imgui.binding.annotation.BindingField;
 import imgui.binding.annotation.BindingSource;
 
@@ -9,7 +9,7 @@ import imgui.binding.annotation.BindingSource;
  * (Note: some language parsers may fail to convert the 31+1 bitfield members, in this case maybe drop store a single u32 or we can rework this)
  */
 @BindingSource
-public final class ImFontGlyph extends ImGuiStructDestroyable {
+public final class ImFontGlyph extends ImGuiOwnedStruct {
     public ImFontGlyph() {
         super();
     }
@@ -103,6 +103,17 @@ public final class ImFontGlyph extends ImGuiStructDestroyable {
      */
     @BindingField
     public float V1;
+
+    @BindingField
+    public int SourceIdx;
+
+    @BindingField
+    public int PackId;
+
+    @Override
+    protected native void delete(); /*
+        delete THIS;
+    */
 
     /*JNI
         #undef THIS

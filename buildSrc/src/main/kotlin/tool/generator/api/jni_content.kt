@@ -283,7 +283,8 @@ private fun createMethod(mOrig: CtMethod<*>, params: List<CtParameter<*>>, defau
                 }
             }
 
-            append("$callPtr$callOperator${callName}(")
+            if (!callName.startsWith("::")) append("$callPtr$callOperator")
+            append("$callName(")
             append(joinInBodyParams(params, defaults))
             append(')')
 
@@ -334,7 +335,8 @@ private fun createMethodVecValueReturn(
     mNew.setBody<CtBodyHolder>(mOrig.factory.createCodeSnippet(
         buildString {
             append("return ")
-            append("$callPtr$callOperator$nameOrig(")
+            if (!nameOrig.startsWith("::")) append("$callPtr$callOperator")
+            append("$nameOrig(")
             append(joinInBodyParams(params, defaults))
             append(").$vecVal")
         }

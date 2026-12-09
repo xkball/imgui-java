@@ -16,7 +16,7 @@ public final class ImFontGlyphRangesBuilder {
     private static final int UNICODE_CODEPOINT_MAX = 0xFFFF;
 
     // have to use type long because values are unsigned integers
-    private final long[] usedChars = new long[(UNICODE_CODEPOINT_MAX + 1) / 8];
+    private final long[] usedChars = new long[(UNICODE_CODEPOINT_MAX + 1) / 32];
 
     public ImFontGlyphRangesBuilder() {
         clear();
@@ -33,9 +33,7 @@ public final class ImFontGlyphRangesBuilder {
      * Adds all characters from the given string to resulting ranges
      */
     public void addText(final String text) {
-        for (int i = 0; i < text.length(); i++) {
-            addChar(text.charAt(i));
-        }
+        text.codePoints().forEach(c -> addChar(c <= UNICODE_CODEPOINT_MAX ? c : 0xFFFD));
     }
 
     /**
@@ -47,7 +45,7 @@ public final class ImFontGlyphRangesBuilder {
                 break;
             }
 
-            for (int k = ranges[i]; k <= ranges[i + 1]; k++) {
+            for (int k = Short.toUnsignedInt(ranges[i]); k <= Short.toUnsignedInt(ranges[i + 1]); k++) {
                 addChar((char) k);
             }
         }
@@ -92,4 +90,24 @@ public final class ImFontGlyphRangesBuilder {
         final long mask = 1L << (n & 31L);
         return (usedChars[off] & mask) > 0;
     }
+    public void addChar(final int codepoint) {
+        if (codepoint < 0 || codepoint > UNICODE_CODEPOINT_MAX) {
+            throw new IllegalArgumentException("Codepoint outside ImWchar range");
+        }
+        setBit(codepoint);
+    }
+
+    public int getUsedCharsSize() {
+        return this.usedChars.length;
+    }
+
+    public int getUsedChars(final int index) {
+        return (int) this.usedChars[index];
+    }
+
+    public void addText(final byte[] utf8, final int begin, final int end) {
+        final String text = new String(utf8, begin, end - begin, java.nio.charset.StandardCharsets.UTF_8);
+        addText(text);
+    }
+
 }

@@ -1,6 +1,7 @@
 package imgui.extension.implot;
 
 import imgui.ImDrawList;
+import imgui.ImTextureRef;
 import imgui.ImVec2;
 import imgui.ImVec4;
 import imgui.binding.annotation.ArgValue;
@@ -931,6 +932,16 @@ public final class ImPlot {
                                         @OptArg ImVec4 tintCol,
                                         @OptArg @ArgValue(callPrefix = "*") ImPlotSpec spec);
 
+    @BindingMethod
+    public static native void PlotImage(String labelId,
+                                        @ArgValue(callValue = "Jni::GetTextureRef(env, texRef)") ImTextureRef texRef,
+                                        ImPlotPoint boundsMin,
+                                        ImPlotPoint boundsMax,
+                                        @OptArg ImVec2 uv0,
+                                        @OptArg ImVec2 uv1,
+                                        @OptArg ImVec4 tintCol,
+                                        @OptArg @ArgValue(callPrefix = "*") ImPlotSpec spec);
+
     /**
      * Plots a centered text label at point x,y with an optional pixel offset. Text color can be changed with ImPlot::PushStyleColor(ImPlotCol_InlayText, ...).
      */
@@ -1658,4 +1669,5 @@ public final class ImPlot {
      */
     @BindingMethod
     public static native void ShowDemoWindow(@OptArg ImBoolean pOpen);
+
 }

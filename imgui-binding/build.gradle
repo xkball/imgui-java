@@ -26,6 +26,10 @@ dependencies {
 
 test {
     useJUnitPlatform()
+    def nativePath = providers.systemProperty('imgui.library.path')
+    if (nativePath.present) {
+        systemProperty 'imgui.library.path', nativePath.get()
+    }
 }
 
 compileJava {

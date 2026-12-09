@@ -1,6 +1,10 @@
 package imgui;
 
-import imgui.binding.ImGuiStructDestroyable;
+import imgui.binding.ImGuiOwnedStruct;
+import imgui.binding.ImVectorView;
+import imgui.internal.ImDrawListSharedData;
+import imgui.internal.ImFontAtlasBuilder;
+import imgui.internal.ImGuiContext;
 import imgui.type.ImInt;
 
 import java.nio.ByteBuffer;
@@ -18,14 +22,10 @@ import java.nio.ByteOrder;
  *  - Call SetTexID(my_tex_id); and pass the pointer/identifier to your texture in a format natural to your graphics API.
  *    This value will be passed back to you during rendering to identify the texture. Read FAQ entry about ImTextureID for more details.
  * Common pitfalls:
- * - If you pass a 'glyph_ranges' array to AddFont*** functions, you need to make sure that your array persist up until the
- *   atlas is build (when calling GetTexData*** or Build()). We only copy the pointer, not the data.
- * - Important: By default, AddFontFromMemoryTTF() takes ownership of the data. Even though we are not writing to it, we will free the pointer on destruction.
- *   You can set font_cfg.FontDataOwnedByAtlas=false to keep ownership of your data and it won't be freed,
  * - Even though many functions are suffixed with "TTF", OTF data is supported just as well.
  * - This is an old API and it is currently awkward for those and and various other reasons! We will address them in the future!
  */
-public final class ImFontAtlas extends ImGuiStructDestroyable {
+public final class ImFontAtlas extends ImGuiOwnedStruct {
     private ByteBuffer alpha8pixels = null;
     private ByteBuffer rgba32pixels = null;
 
@@ -44,6 +44,7 @@ public final class ImFontAtlas extends ImGuiStructDestroyable {
 
     /*JNI
         #include "_common.h"
+        #include "jni_font_input.h"
         #define THIS ((ImFontAtlas*)STRUCT_PTR)
 
         jmethodID jImFontAtlasCreateAlpha8PixelsMID;
@@ -57,15 +58,20 @@ public final class ImFontAtlas extends ImGuiStructDestroyable {
     */
 
     private native long nCreate(); /*
-        return (uintptr_t)(new ImFontConfig());
+        return (uintptr_t)(new ImFontAtlas());
     */
 
-    public ImFont addFont(final ImFontConfig imFontConfig) {
-        return new ImFont(nAddFont(imFontConfig.ptr));
+    public ImFont addFont(final ImFontConfig config) {
+        return new ImFont(nAddFont(config.ptr));
     }
 
-    private native long nAddFont(long imFontConfig); /*
-        return (uintptr_t)THIS->AddFont(reinterpret_cast<ImFontConfig*>(imFontConfig));
+    private native long nAddFont(long config); /*
+        ImFontConfig input = *(ImFontConfig*)(uintptr_t)config;
+        if (input.FontData && input.FontDataSize > 0) {
+            input.FontData = ImMemdup(input.FontData, input.FontDataSize);
+            input.FontDataOwnedByAtlas = true;
+        }
+        return (uintptr_t)THIS->AddFont(&input);
     */
 
     public ImFont addFontDefault() {
@@ -131,329 +137,151 @@ public final class ImFontAtlas extends ImGuiStructDestroyable {
     */
 
     public ImFont addFontFromFileTTF(final String filename, final float sizePixels) {
-        return new ImFont(nAddFontFromFileTTF(filename, sizePixels));
+        return new ImFont(nAddFontFromFileTTF(filename, sizePixels, 0, null));
     }
 
-    public ImFont addFontFromFileTTF(final String filename, final float sizePixels, final ImFontConfig fontConfig) {
-        return new ImFont(nAddFontFromFileTTF(filename, sizePixels, fontConfig.ptr));
+    public ImFont addFontFromFileTTF(final String filename, final float sizePixels, final ImFontConfig config) {
+        return new ImFont(nAddFontFromFileTTF(filename, sizePixels, config == null ? 0 : config.ptr, null));
     }
 
-    public ImFont addFontFromFileTTF(final String filename, final float sizePixels, final ImFontConfig fontConfig, final short[] glyphRanges) {
-        return new ImFont(nAddFontFromFileTTF(filename, sizePixels, fontConfig.ptr, glyphRanges));
+    public ImFont addFontFromFileTTF(final String filename, final float sizePixels, final short[] ranges) {
+        return new ImFont(nAddFontFromFileTTF(filename, sizePixels, 0, ranges));
     }
 
-    public ImFont addFontFromFileTTF(final String filename, final float sizePixels, final short[] glyphRanges) {
-        return new ImFont(nAddFontFromFileTTF(filename, sizePixels, glyphRanges));
+    public ImFont addFontFromFileTTF(final String filename, final float sizePixels, final ImFontConfig config, final short[] ranges) {
+        return new ImFont(nAddFontFromFileTTF(filename, sizePixels, config == null ? 0 : config.ptr, ranges));
     }
 
-    private native long nAddFontFromFileTTF(String obj_filename, float sizePixels); /*MANUAL
-        auto filename = obj_filename == NULL ? NULL : (char*)env->GetStringUTFChars(obj_filename, JNI_FALSE);
-        auto _result = (uintptr_t)THIS->AddFontFromFileTTF(filename, sizePixels);
-        if (filename != NULL) env->ReleaseStringUTFChars(obj_filename, filename);
-        return _result;
+    private native long nAddFontFromFileTTF(String filename, float sizePixels, long config, short[] glyphRanges); /*MANUAL
+        std::vector<ImWchar> ranges;
+        if (!Jni::CopyRanges(env, glyphRanges, ranges)) return 0;
+        ImFontConfig cfg = config ? *(ImFontConfig*)(uintptr_t)config : ImFontConfig();
+        const ImWchar* range = ranges.empty() ? nullptr : ranges.data();
+        cfg.FontDataOwnedByAtlas = true;
+        const char* str = env->GetStringUTFChars(filename, nullptr);
+        if (!str) return 0;
+        ImFont* font = THIS->AddFontFromFileTTF(str, sizePixels, &cfg, range);
+        env->ReleaseStringUTFChars(filename, str);
+        return (uintptr_t)font;
     */
 
-    private native long nAddFontFromFileTTF(String obj_filename, float sizePixels, long fontConfig); /*MANUAL
-        auto filename = obj_filename == NULL ? NULL : (char*)env->GetStringUTFChars(obj_filename, JNI_FALSE);
-        auto _result = (uintptr_t)THIS->AddFontFromFileTTF(filename, sizePixels, reinterpret_cast<ImFontConfig*>(fontConfig));
-        if (filename != NULL) env->ReleaseStringUTFChars(obj_filename, filename);
-        return _result;
-    */
-
-    private native long nAddFontFromFileTTF(String obj_filename, float sizePixels, long fontConfig, short[] obj_glyphRanges); /*MANUAL
-        auto filename = obj_filename == NULL ? NULL : (char*)env->GetStringUTFChars(obj_filename, JNI_FALSE);
-        auto glyphRanges = obj_glyphRanges == NULL ? NULL : (short*)env->GetPrimitiveArrayCritical(obj_glyphRanges, JNI_FALSE);
-        auto _result = (uintptr_t)THIS->AddFontFromFileTTF(filename, sizePixels, reinterpret_cast<ImFontConfig*>(fontConfig), (ImWchar*)&glyphRanges[0]);
-        if (filename != NULL) env->ReleaseStringUTFChars(obj_filename, filename);
-        if (glyphRanges != NULL) env->ReleasePrimitiveArrayCritical(obj_glyphRanges, glyphRanges, JNI_FALSE);
-        return _result;
-    */
-
-    private native long nAddFontFromFileTTF(String obj_filename, float sizePixels, short[] obj_glyphRanges); /*MANUAL
-        auto filename = obj_filename == NULL ? NULL : (char*)env->GetStringUTFChars(obj_filename, JNI_FALSE);
-        auto glyphRanges = obj_glyphRanges == NULL ? NULL : (short*)env->GetPrimitiveArrayCritical(obj_glyphRanges, JNI_FALSE);
-        auto _result = (uintptr_t)THIS->AddFontFromFileTTF(filename, sizePixels, NULL, (ImWchar*)&glyphRanges[0]);
-        if (filename != NULL) env->ReleaseStringUTFChars(obj_filename, filename);
-        if (glyphRanges != NULL) env->ReleasePrimitiveArrayCritical(obj_glyphRanges, glyphRanges, JNI_FALSE);
-        return _result;
-    */
-
-    /**
-     * Note: Transfer ownership of 'ttf_data' to ImFontAtlas! Will be deleted after destruction of the atlas.
-     * Set font_cfg.FontDataOwnedByAtlas=false to keep ownership of your data and it won't be freed.
-     */
-    public ImFont addFontFromMemoryTTF(final byte[] fontData, final float sizePixels) {
-        return new ImFont(nAddFontFromMemoryTTF(fontData, sizePixels));
+    public ImFont addFontFromMemoryTTF(final byte[] data, final float sizePixels) {
+        return new ImFont(nAddFontFromMemoryTTF(data, data.length, sizePixels, 0, null));
     }
 
-    /**
-     * Note: Transfer ownership of 'ttf_data' to ImFontAtlas! Will be deleted after destruction of the atlas.
-     * Set font_cfg.FontDataOwnedByAtlas=false to keep ownership of your data and it won't be freed.
-     */
-    public ImFont addFontFromMemoryTTF(final byte[] fontData, final float sizePixels, final ImFontConfig fontConfig) {
-        return new ImFont(nAddFontFromMemoryTTF(fontData, sizePixels, fontConfig.ptr));
+    public ImFont addFontFromMemoryTTF(final byte[] data, final float sizePixels, final ImFontConfig config) {
+        return new ImFont(nAddFontFromMemoryTTF(data, data.length, sizePixels, config == null ? 0 : config.ptr, null));
     }
 
-    /**
-     * Note: Transfer ownership of 'ttf_data' to ImFontAtlas! Will be deleted after destruction of the atlas.
-     * Set font_cfg.FontDataOwnedByAtlas=false to keep ownership of your data and it won't be freed.
-     */
-    public ImFont addFontFromMemoryTTF(final byte[] fontData, final float sizePixels, final ImFontConfig fontConfig, final short[] glyphRanges) {
-        return new ImFont(nAddFontFromMemoryTTF(fontData, sizePixels, fontConfig.ptr, glyphRanges));
+    public ImFont addFontFromMemoryTTF(final byte[] data, final float sizePixels, final short[] ranges) {
+        return new ImFont(nAddFontFromMemoryTTF(data, data.length, sizePixels, 0, ranges));
     }
 
-    /**
-     * Note: Transfer ownership of 'ttf_data' to ImFontAtlas! Will be deleted after destruction of the atlas.
-     * Set font_cfg.FontDataOwnedByAtlas=false to keep ownership of your data and it won't be freed.
-     */
-    public ImFont addFontFromMemoryTTF(final byte[] fontData, final float sizePixels, final short[] glyphRanges) {
-        return new ImFont(nAddFontFromMemoryTTF(fontData, sizePixels, glyphRanges));
+    public ImFont addFontFromMemoryTTF(final byte[] data, final float sizePixels, final ImFontConfig config, final short[] ranges) {
+        return new ImFont(nAddFontFromMemoryTTF(data, data.length, sizePixels, config == null ? 0 : config.ptr, ranges));
     }
 
-    private native long nAddFontFromMemoryTTF(byte[] obj_fontData, float sizePixels); /*MANUAL
-        auto fontData = obj_fontData == NULL ? NULL : (char*)env->GetPrimitiveArrayCritical(obj_fontData, JNI_FALSE);
-        auto _result = (uintptr_t)THIS->AddFontFromMemoryTTF(&fontData[0], (int)env->GetArrayLength(obj_fontData), sizePixels);
-        if (fontData != NULL) env->ReleasePrimitiveArrayCritical(obj_fontData, fontData, JNI_FALSE);
-        return _result;
-    */
-
-    private native long nAddFontFromMemoryTTF(byte[] obj_fontData, float sizePixels, long fontConfig); /*MANUAL
-        auto fontData = obj_fontData == NULL ? NULL : (char*)env->GetPrimitiveArrayCritical(obj_fontData, JNI_FALSE);
-        auto _result = (uintptr_t)THIS->AddFontFromMemoryTTF(&fontData[0], (int)env->GetArrayLength(obj_fontData), sizePixels, reinterpret_cast<ImFontConfig*>(fontConfig));
-        if (fontData != NULL) env->ReleasePrimitiveArrayCritical(obj_fontData, fontData, JNI_FALSE);
-        return _result;
-    */
-
-    private native long nAddFontFromMemoryTTF(byte[] obj_fontData, float sizePixels, long fontConfig, short[] obj_glyphRanges); /*MANUAL
-        auto fontData = obj_fontData == NULL ? NULL : (char*)env->GetPrimitiveArrayCritical(obj_fontData, JNI_FALSE);
-        auto glyphRanges = obj_glyphRanges == NULL ? NULL : (short*)env->GetPrimitiveArrayCritical(obj_glyphRanges, JNI_FALSE);
-        auto _result = (uintptr_t)THIS->AddFontFromMemoryTTF(&fontData[0], (int)env->GetArrayLength(obj_fontData), sizePixels, reinterpret_cast<ImFontConfig*>(fontConfig), (ImWchar*)&glyphRanges[0]);
-        if (fontData != NULL) env->ReleasePrimitiveArrayCritical(obj_fontData, fontData, JNI_FALSE);
-        if (glyphRanges != NULL) env->ReleasePrimitiveArrayCritical(obj_glyphRanges, glyphRanges, JNI_FALSE);
-        return _result;
-    */
-
-    private native long nAddFontFromMemoryTTF(byte[] obj_fontData, float sizePixels, short[] obj_glyphRanges); /*MANUAL
-        auto fontData = obj_fontData == NULL ? NULL : (char*)env->GetPrimitiveArrayCritical(obj_fontData, JNI_FALSE);
-        auto glyphRanges = obj_glyphRanges == NULL ? NULL : (short*)env->GetPrimitiveArrayCritical(obj_glyphRanges, JNI_FALSE);
-        auto _result = (uintptr_t)THIS->AddFontFromMemoryTTF(&fontData[0], (int)env->GetArrayLength(obj_fontData), sizePixels, NULL, (ImWchar*)&glyphRanges[0]);
-        if (fontData != NULL) env->ReleasePrimitiveArrayCritical(obj_fontData, fontData, JNI_FALSE);
-        if (glyphRanges != NULL) env->ReleasePrimitiveArrayCritical(obj_glyphRanges, glyphRanges, JNI_FALSE);
-        return _result;
-    */
-
-    /**
-     * Note: Transfer ownership of 'ttf_data' to ImFontAtlas! Will be deleted after destruction of the atlas.
-     * Set font_cfg.FontDataOwnedByAtlas=false to keep ownership of your data and it won't be freed.
-     */
-    public ImFont addFontFromMemoryTTF(final byte[] fontData, final int fontDataSize, final float sizePixels) {
-        return new ImFont(nAddFontFromMemoryTTF(fontData, fontDataSize, sizePixels));
+    public ImFont addFontFromMemoryTTF(final byte[] data, final int dataSize, final float sizePixels) {
+        return new ImFont(nAddFontFromMemoryTTF(data, dataSize, sizePixels, 0, null));
     }
 
-    /**
-     * Note: Transfer ownership of 'ttf_data' to ImFontAtlas! Will be deleted after destruction of the atlas.
-     * Set font_cfg.FontDataOwnedByAtlas=false to keep ownership of your data and it won't be freed.
-     */
-    public ImFont addFontFromMemoryTTF(final byte[] fontData, final int fontDataSize, final float sizePixels, final ImFontConfig fontConfig) {
-        return new ImFont(nAddFontFromMemoryTTF(fontData, fontDataSize, sizePixels, fontConfig.ptr));
+    public ImFont addFontFromMemoryTTF(final byte[] data, final int dataSize, final float sizePixels, final ImFontConfig config) {
+        return new ImFont(nAddFontFromMemoryTTF(data, dataSize, sizePixels, config == null ? 0 : config.ptr, null));
     }
 
-    /**
-     * Note: Transfer ownership of 'ttf_data' to ImFontAtlas! Will be deleted after destruction of the atlas.
-     * Set font_cfg.FontDataOwnedByAtlas=false to keep ownership of your data and it won't be freed.
-     */
-    public ImFont addFontFromMemoryTTF(final byte[] fontData, final int fontDataSize, final float sizePixels, final ImFontConfig fontConfig, final short[] glyphRanges) {
-        return new ImFont(nAddFontFromMemoryTTF(fontData, fontDataSize, sizePixels, fontConfig.ptr, glyphRanges));
+    public ImFont addFontFromMemoryTTF(final byte[] data, final int dataSize, final float sizePixels, final short[] ranges) {
+        return new ImFont(nAddFontFromMemoryTTF(data, dataSize, sizePixels, 0, ranges));
     }
 
-    /**
-     * Note: Transfer ownership of 'ttf_data' to ImFontAtlas! Will be deleted after destruction of the atlas.
-     * Set font_cfg.FontDataOwnedByAtlas=false to keep ownership of your data and it won't be freed.
-     */
-    public ImFont addFontFromMemoryTTF(final byte[] fontData, final int fontDataSize, final float sizePixels, final short[] glyphRanges) {
-        return new ImFont(nAddFontFromMemoryTTF(fontData, fontDataSize, sizePixels, glyphRanges));
+    public ImFont addFontFromMemoryTTF(final byte[] data, final int dataSize, final float sizePixels, final ImFontConfig config, final short[] ranges) {
+        return new ImFont(nAddFontFromMemoryTTF(data, dataSize, sizePixels, config == null ? 0 : config.ptr, ranges));
     }
 
-    private native long nAddFontFromMemoryTTF(byte[] obj_fontData, int fontDataSize, float sizePixels); /*MANUAL
-        auto fontData = obj_fontData == NULL ? NULL : (char*)env->GetPrimitiveArrayCritical(obj_fontData, JNI_FALSE);
-        auto _result = (uintptr_t)THIS->AddFontFromMemoryTTF(&fontData[0], fontDataSize, sizePixels);
-        if (fontData != NULL) env->ReleasePrimitiveArrayCritical(obj_fontData, fontData, JNI_FALSE);
-        return _result;
-    */
-
-    private native long nAddFontFromMemoryTTF(byte[] obj_fontData, int fontDataSize, float sizePixels, long fontConfig); /*MANUAL
-        auto fontData = obj_fontData == NULL ? NULL : (char*)env->GetPrimitiveArrayCritical(obj_fontData, JNI_FALSE);
-        auto _result = (uintptr_t)THIS->AddFontFromMemoryTTF(&fontData[0], fontDataSize, sizePixels, reinterpret_cast<ImFontConfig*>(fontConfig));
-        if (fontData != NULL) env->ReleasePrimitiveArrayCritical(obj_fontData, fontData, JNI_FALSE);
-        return _result;
-    */
-
-    private native long nAddFontFromMemoryTTF(byte[] obj_fontData, int fontDataSize, float sizePixels, long fontConfig, short[] obj_glyphRanges); /*MANUAL
-        auto fontData = obj_fontData == NULL ? NULL : (char*)env->GetPrimitiveArrayCritical(obj_fontData, JNI_FALSE);
-        auto glyphRanges = obj_glyphRanges == NULL ? NULL : (short*)env->GetPrimitiveArrayCritical(obj_glyphRanges, JNI_FALSE);
-        auto _result = (uintptr_t)THIS->AddFontFromMemoryTTF(&fontData[0], fontDataSize, sizePixels, reinterpret_cast<ImFontConfig*>(fontConfig), (ImWchar*)&glyphRanges[0]);
-        if (fontData != NULL) env->ReleasePrimitiveArrayCritical(obj_fontData, fontData, JNI_FALSE);
-        if (glyphRanges != NULL) env->ReleasePrimitiveArrayCritical(obj_glyphRanges, glyphRanges, JNI_FALSE);
-        return _result;
-    */
-
-    private native long nAddFontFromMemoryTTF(byte[] obj_fontData, int fontDataSize, float sizePixels, short[] obj_glyphRanges); /*MANUAL
-        auto fontData = obj_fontData == NULL ? NULL : (char*)env->GetPrimitiveArrayCritical(obj_fontData, JNI_FALSE);
-        auto glyphRanges = obj_glyphRanges == NULL ? NULL : (short*)env->GetPrimitiveArrayCritical(obj_glyphRanges, JNI_FALSE);
-        auto _result = (uintptr_t)THIS->AddFontFromMemoryTTF(&fontData[0], fontDataSize, sizePixels, NULL, (ImWchar*)&glyphRanges[0]);
-        if (fontData != NULL) env->ReleasePrimitiveArrayCritical(obj_fontData, fontData, JNI_FALSE);
-        if (glyphRanges != NULL) env->ReleasePrimitiveArrayCritical(obj_glyphRanges, glyphRanges, JNI_FALSE);
-        return _result;
+    private native long nAddFontFromMemoryTTF(byte[] data, int dataSize, float sizePixels, long config, short[] glyphRanges); /*MANUAL
+        std::vector<ImWchar> ranges;
+        if (!Jni::CopyRanges(env, glyphRanges, ranges)) return 0;
+        ImFontConfig cfg = config ? *(ImFontConfig*)(uintptr_t)config : ImFontConfig();
+        const ImWchar* range = ranges.empty() ? nullptr : ranges.data();
+        if (dataSize <= 0 || dataSize > env->GetArrayLength(data)) {
+            env->ThrowNew(env->FindClass("java/lang/IllegalArgumentException"), "Invalid font data size");
+            return 0;
+        }
+        auto* bytes = (jbyte*)IM_ALLOC(dataSize);
+        env->GetByteArrayRegion(data, 0, dataSize, bytes);
+        cfg.FontDataOwnedByAtlas = true;
+        return (uintptr_t)THIS->AddFontFromMemoryTTF(bytes, dataSize, sizePixels, &cfg, range);
     */
 
     /**
      * 'compressed_font_data' still owned by caller. Compress with binary_to_compressed_c.cpp.
      */
-    public ImFont addFontFromMemoryCompressedTTF(final byte[] compressedFontData, final float sizePixels) {
-        return new ImFont(nAddFontFromMemoryCompressedTTF(compressedFontData, sizePixels));
+    public ImFont addFontFromMemoryCompressedTTF(final byte[] data, final float sizePixels) {
+        return new ImFont(nAddFontFromMemoryCompressedTTF(data, data.length, sizePixels, 0, null));
     }
 
-    /**
-     * 'compressed_font_data' still owned by caller. Compress with binary_to_compressed_c.cpp.
-     */
-    public ImFont addFontFromMemoryCompressedTTF(final byte[] compressedFontData, final float sizePixels, final ImFontConfig imFontConfig) {
-        return new ImFont(nAddFontFromMemoryCompressedTTF(compressedFontData, sizePixels, imFontConfig.ptr));
+    public ImFont addFontFromMemoryCompressedTTF(final byte[] data, final float sizePixels, final ImFontConfig config) {
+        return new ImFont(nAddFontFromMemoryCompressedTTF(data, data.length, sizePixels, config == null ? 0 : config.ptr, null));
     }
 
-    /**
-     * 'compressed_font_data' still owned by caller. Compress with binary_to_compressed_c.cpp.
-     */
-    public ImFont addFontFromMemoryCompressedTTF(final byte[] compressedFontData, final float sizePixels, final ImFontConfig imFontConfig, final short[] glyphRanges) {
-        return new ImFont(nAddFontFromMemoryCompressedTTF(compressedFontData, sizePixels, imFontConfig.ptr, glyphRanges));
+    public ImFont addFontFromMemoryCompressedTTF(final byte[] data, final float sizePixels, final short[] ranges) {
+        return new ImFont(nAddFontFromMemoryCompressedTTF(data, data.length, sizePixels, 0, ranges));
     }
 
-    /**
-     * 'compressed_font_data' still owned by caller. Compress with binary_to_compressed_c.cpp.
-     */
-    public ImFont addFontFromMemoryCompressedTTF(final byte[] compressedFontData, final float sizePixels, final short[] glyphRanges) {
-        return new ImFont(nAddFontFromMemoryCompressedTTF(compressedFontData, sizePixels, glyphRanges));
+    public ImFont addFontFromMemoryCompressedTTF(final byte[] data, final float sizePixels, final ImFontConfig config, final short[] ranges) {
+        return new ImFont(nAddFontFromMemoryCompressedTTF(data, data.length, sizePixels, config == null ? 0 : config.ptr, ranges));
     }
 
-    private native long nAddFontFromMemoryCompressedTTF(byte[] obj_compressedFontData, float sizePixels); /*MANUAL
-        auto compressedFontData = obj_compressedFontData == NULL ? NULL : (char*)env->GetPrimitiveArrayCritical(obj_compressedFontData, JNI_FALSE);
-        auto _result = (uintptr_t)THIS->AddFontFromMemoryCompressedTTF(&compressedFontData[0], (int)env->GetArrayLength(obj_compressedFontData), sizePixels);
-        if (compressedFontData != NULL) env->ReleasePrimitiveArrayCritical(obj_compressedFontData, compressedFontData, JNI_FALSE);
-        return _result;
-    */
-
-    private native long nAddFontFromMemoryCompressedTTF(byte[] obj_compressedFontData, float sizePixels, long imFontConfig); /*MANUAL
-        auto compressedFontData = obj_compressedFontData == NULL ? NULL : (char*)env->GetPrimitiveArrayCritical(obj_compressedFontData, JNI_FALSE);
-        auto _result = (uintptr_t)THIS->AddFontFromMemoryCompressedTTF(&compressedFontData[0], (int)env->GetArrayLength(obj_compressedFontData), sizePixels, reinterpret_cast<ImFontConfig*>(imFontConfig));
-        if (compressedFontData != NULL) env->ReleasePrimitiveArrayCritical(obj_compressedFontData, compressedFontData, JNI_FALSE);
-        return _result;
-    */
-
-    private native long nAddFontFromMemoryCompressedTTF(byte[] obj_compressedFontData, float sizePixels, long imFontConfig, short[] obj_glyphRanges); /*MANUAL
-        auto compressedFontData = obj_compressedFontData == NULL ? NULL : (char*)env->GetPrimitiveArrayCritical(obj_compressedFontData, JNI_FALSE);
-        auto glyphRanges = obj_glyphRanges == NULL ? NULL : (short*)env->GetPrimitiveArrayCritical(obj_glyphRanges, JNI_FALSE);
-        auto _result = (uintptr_t)THIS->AddFontFromMemoryCompressedTTF(&compressedFontData[0], (int)env->GetArrayLength(obj_compressedFontData), sizePixels, reinterpret_cast<ImFontConfig*>(imFontConfig), (ImWchar*)&glyphRanges[0]);
-        if (compressedFontData != NULL) env->ReleasePrimitiveArrayCritical(obj_compressedFontData, compressedFontData, JNI_FALSE);
-        if (glyphRanges != NULL) env->ReleasePrimitiveArrayCritical(obj_glyphRanges, glyphRanges, JNI_FALSE);
-        return _result;
-    */
-
-    private native long nAddFontFromMemoryCompressedTTF(byte[] obj_compressedFontData, float sizePixels, short[] obj_glyphRanges); /*MANUAL
-        auto compressedFontData = obj_compressedFontData == NULL ? NULL : (char*)env->GetPrimitiveArrayCritical(obj_compressedFontData, JNI_FALSE);
-        auto glyphRanges = obj_glyphRanges == NULL ? NULL : (short*)env->GetPrimitiveArrayCritical(obj_glyphRanges, JNI_FALSE);
-        auto _result = (uintptr_t)THIS->AddFontFromMemoryCompressedTTF(&compressedFontData[0], (int)env->GetArrayLength(obj_compressedFontData), sizePixels, NULL, (ImWchar*)&glyphRanges[0]);
-        if (compressedFontData != NULL) env->ReleasePrimitiveArrayCritical(obj_compressedFontData, compressedFontData, JNI_FALSE);
-        if (glyphRanges != NULL) env->ReleasePrimitiveArrayCritical(obj_glyphRanges, glyphRanges, JNI_FALSE);
-        return _result;
-    */
-
-    /**
-     * 'compressed_font_data' still owned by caller. Compress with binary_to_compressed_c.cpp.
-     */
-    public ImFont addFontFromMemoryCompressedTTF(final byte[] compressedFontData, final int compressedFontDataSize, final float sizePixels) {
-        return new ImFont(nAddFontFromMemoryCompressedTTF(compressedFontData, compressedFontDataSize, sizePixels));
+    public ImFont addFontFromMemoryCompressedTTF(final byte[] data, final int dataSize, final float sizePixels) {
+        return new ImFont(nAddFontFromMemoryCompressedTTF(data, dataSize, sizePixels, 0, null));
     }
 
-    /**
-     * 'compressed_font_data' still owned by caller. Compress with binary_to_compressed_c.cpp.
-     */
-    public ImFont addFontFromMemoryCompressedTTF(final byte[] compressedFontData, final int compressedFontDataSize, final float sizePixels, final ImFontConfig imFontConfig) {
-        return new ImFont(nAddFontFromMemoryCompressedTTF(compressedFontData, compressedFontDataSize, sizePixels, imFontConfig.ptr));
+    public ImFont addFontFromMemoryCompressedTTF(final byte[] data, final int dataSize, final float sizePixels, final ImFontConfig config) {
+        return new ImFont(nAddFontFromMemoryCompressedTTF(data, dataSize, sizePixels, config == null ? 0 : config.ptr, null));
     }
 
-    /**
-     * 'compressed_font_data' still owned by caller. Compress with binary_to_compressed_c.cpp.
-     */
-    public ImFont addFontFromMemoryCompressedTTF(final byte[] compressedFontData, final int compressedFontDataSize, final float sizePixels, final ImFontConfig imFontConfig, final short[] glyphRanges) {
-        return new ImFont(nAddFontFromMemoryCompressedTTF(compressedFontData, compressedFontDataSize, sizePixels, imFontConfig.ptr, glyphRanges));
+    public ImFont addFontFromMemoryCompressedTTF(final byte[] data, final int dataSize, final float sizePixels, final short[] ranges) {
+        return new ImFont(nAddFontFromMemoryCompressedTTF(data, dataSize, sizePixels, 0, ranges));
     }
 
-    /**
-     * 'compressed_font_data' still owned by caller. Compress with binary_to_compressed_c.cpp.
-     */
-    public ImFont addFontFromMemoryCompressedTTF(final byte[] compressedFontData, final int compressedFontDataSize, final float sizePixels, final short[] glyphRanges) {
-        return new ImFont(nAddFontFromMemoryCompressedTTF(compressedFontData, compressedFontDataSize, sizePixels, glyphRanges));
+    public ImFont addFontFromMemoryCompressedTTF(final byte[] data, final int dataSize, final float sizePixels, final ImFontConfig config, final short[] ranges) {
+        return new ImFont(nAddFontFromMemoryCompressedTTF(data, dataSize, sizePixels, config == null ? 0 : config.ptr, ranges));
     }
 
-    private native long nAddFontFromMemoryCompressedTTF(byte[] obj_compressedFontData, int compressedFontDataSize, float sizePixels); /*MANUAL
-        auto compressedFontData = obj_compressedFontData == NULL ? NULL : (char*)env->GetPrimitiveArrayCritical(obj_compressedFontData, JNI_FALSE);
-        auto _result = (uintptr_t)THIS->AddFontFromMemoryCompressedTTF(&compressedFontData[0], compressedFontDataSize, sizePixels);
-        if (compressedFontData != NULL) env->ReleasePrimitiveArrayCritical(obj_compressedFontData, compressedFontData, JNI_FALSE);
-        return _result;
-    */
-
-    private native long nAddFontFromMemoryCompressedTTF(byte[] obj_compressedFontData, int compressedFontDataSize, float sizePixels, long imFontConfig); /*MANUAL
-        auto compressedFontData = obj_compressedFontData == NULL ? NULL : (char*)env->GetPrimitiveArrayCritical(obj_compressedFontData, JNI_FALSE);
-        auto _result = (uintptr_t)THIS->AddFontFromMemoryCompressedTTF(&compressedFontData[0], compressedFontDataSize, sizePixels, reinterpret_cast<ImFontConfig*>(imFontConfig));
-        if (compressedFontData != NULL) env->ReleasePrimitiveArrayCritical(obj_compressedFontData, compressedFontData, JNI_FALSE);
-        return _result;
-    */
-
-    private native long nAddFontFromMemoryCompressedTTF(byte[] obj_compressedFontData, int compressedFontDataSize, float sizePixels, long imFontConfig, short[] obj_glyphRanges); /*MANUAL
-        auto compressedFontData = obj_compressedFontData == NULL ? NULL : (char*)env->GetPrimitiveArrayCritical(obj_compressedFontData, JNI_FALSE);
-        auto glyphRanges = obj_glyphRanges == NULL ? NULL : (short*)env->GetPrimitiveArrayCritical(obj_glyphRanges, JNI_FALSE);
-        auto _result = (uintptr_t)THIS->AddFontFromMemoryCompressedTTF(&compressedFontData[0], compressedFontDataSize, sizePixels, reinterpret_cast<ImFontConfig*>(imFontConfig), (ImWchar*)&glyphRanges[0]);
-        if (compressedFontData != NULL) env->ReleasePrimitiveArrayCritical(obj_compressedFontData, compressedFontData, JNI_FALSE);
-        if (glyphRanges != NULL) env->ReleasePrimitiveArrayCritical(obj_glyphRanges, glyphRanges, JNI_FALSE);
-        return _result;
-    */
-
-    private native long nAddFontFromMemoryCompressedTTF(byte[] obj_compressedFontData, int compressedFontDataSize, float sizePixels, short[] obj_glyphRanges); /*MANUAL
-        auto compressedFontData = obj_compressedFontData == NULL ? NULL : (char*)env->GetPrimitiveArrayCritical(obj_compressedFontData, JNI_FALSE);
-        auto glyphRanges = obj_glyphRanges == NULL ? NULL : (short*)env->GetPrimitiveArrayCritical(obj_glyphRanges, JNI_FALSE);
-        auto _result = (uintptr_t)THIS->AddFontFromMemoryCompressedTTF(&compressedFontData[0], compressedFontDataSize, sizePixels, NULL, (ImWchar*)&glyphRanges[0]);
-        if (compressedFontData != NULL) env->ReleasePrimitiveArrayCritical(obj_compressedFontData, compressedFontData, JNI_FALSE);
-        if (glyphRanges != NULL) env->ReleasePrimitiveArrayCritical(obj_glyphRanges, glyphRanges, JNI_FALSE);
-        return _result;
+    private native long nAddFontFromMemoryCompressedTTF(byte[] data, int dataSize, float sizePixels, long config, short[] glyphRanges); /*MANUAL
+        std::vector<ImWchar> ranges;
+        if (!Jni::CopyRanges(env, glyphRanges, ranges)) return 0;
+        ImFontConfig cfg = config ? *(ImFontConfig*)(uintptr_t)config : ImFontConfig();
+        const ImWchar* range = ranges.empty() ? nullptr : ranges.data();
+        if (dataSize <= 0 || dataSize > env->GetArrayLength(data)) {
+            env->ThrowNew(env->FindClass("java/lang/IllegalArgumentException"), "Invalid font data size");
+            return 0;
+        }
+        std::vector<jbyte> bytes(dataSize);
+        env->GetByteArrayRegion(data, 0, dataSize, bytes.data());
+        return (uintptr_t)THIS->AddFontFromMemoryCompressedTTF(bytes.data(), dataSize, sizePixels, &cfg, range);
     */
 
     /**
      * 'compressed_font_data_base85' still owned by caller. Compress with binary_to_compressed_c.cpp with -base85 parameter.
      */
-    public ImFont addFontFromMemoryCompressedBase85TTF(final String compressedFontDataBase85, final float sizePixels, final ImFontConfig fontConfig) {
-        return new ImFont(nAddFontFromMemoryCompressedBase85TTF(compressedFontDataBase85, sizePixels, fontConfig.ptr));
+    public ImFont addFontFromMemoryCompressedBase85TTF(final String data, final float sizePixels, final ImFontConfig config) {
+        return new ImFont(nAddFontFromMemoryCompressedBase85TTF(data, sizePixels, config == null ? 0 : config.ptr, null));
     }
 
-    /**
-     * 'compressed_font_data_base85' still owned by caller. Compress with binary_to_compressed_c.cpp with -base85 parameter.
-     */
-    public ImFont addFontFromMemoryCompressedBase85TTF(final String compressedFontDataBase85, final float sizePixels, final ImFontConfig fontConfig, final short[] glyphRanges) {
-        return new ImFont(nAddFontFromMemoryCompressedBase85TTF(compressedFontDataBase85, sizePixels, fontConfig.ptr, glyphRanges));
+    public ImFont addFontFromMemoryCompressedBase85TTF(final String data, final float sizePixels, final ImFontConfig config, final short[] ranges) {
+        return new ImFont(nAddFontFromMemoryCompressedBase85TTF(data, sizePixels, config == null ? 0 : config.ptr, ranges));
     }
 
-    private native long nAddFontFromMemoryCompressedBase85TTF(String obj_compressedFontDataBase85, float sizePixels, long fontConfig); /*MANUAL
-        auto compressedFontDataBase85 = obj_compressedFontDataBase85 == NULL ? NULL : (char*)env->GetStringUTFChars(obj_compressedFontDataBase85, JNI_FALSE);
-        auto _result = (uintptr_t)THIS->AddFontFromMemoryCompressedBase85TTF(compressedFontDataBase85, sizePixels, reinterpret_cast<ImFontConfig*>(fontConfig));
-        if (compressedFontDataBase85 != NULL) env->ReleaseStringUTFChars(obj_compressedFontDataBase85, compressedFontDataBase85);
-        return _result;
-    */
-
-    private native long nAddFontFromMemoryCompressedBase85TTF(String obj_compressedFontDataBase85, float sizePixels, long fontConfig, short[] obj_glyphRanges); /*MANUAL
-        auto compressedFontDataBase85 = obj_compressedFontDataBase85 == NULL ? NULL : (char*)env->GetStringUTFChars(obj_compressedFontDataBase85, JNI_FALSE);
-        auto glyphRanges = obj_glyphRanges == NULL ? NULL : (short*)env->GetPrimitiveArrayCritical(obj_glyphRanges, JNI_FALSE);
-        auto _result = (uintptr_t)THIS->AddFontFromMemoryCompressedBase85TTF(compressedFontDataBase85, sizePixels, reinterpret_cast<ImFontConfig*>(fontConfig), (ImWchar*)&glyphRanges[0]);
-        if (compressedFontDataBase85 != NULL) env->ReleaseStringUTFChars(obj_compressedFontDataBase85, compressedFontDataBase85);
-        if (glyphRanges != NULL) env->ReleasePrimitiveArrayCritical(obj_glyphRanges, glyphRanges, JNI_FALSE);
-        return _result;
+    private native long nAddFontFromMemoryCompressedBase85TTF(String data, float sizePixels, long config, short[] glyphRanges); /*MANUAL
+        std::vector<ImWchar> ranges;
+        if (!Jni::CopyRanges(env, glyphRanges, ranges)) return 0;
+        ImFontConfig cfg = config ? *(ImFontConfig*)(uintptr_t)config : ImFontConfig();
+        const ImWchar* range = ranges.empty() ? nullptr : ranges.data();
+        const char* str = env->GetStringUTFChars(data, nullptr);
+        if (!str) return 0;
+        ImFont* font = THIS->AddFontFromMemoryCompressedBase85TTF(str, sizePixels, &cfg, range);
+        env->ReleaseStringUTFChars(data, str);
+        return (uintptr_t)font;
     */
 
     /**
@@ -957,6 +785,356 @@ public final class ImFontAtlas extends ImGuiStructDestroyable {
     private native void nSetLocked(boolean value); /*
         THIS->Locked = value;
     */
+
+    public native ImTextureRef getTexRef(); /*
+        return Jni::NewTextureRef(env, THIS->TexRef);
+    */
+
+    public native int getFontsSize(); /*
+        return THIS->Fonts.Size;
+    */
+
+    public ImFont getFont(int index) {
+        return new ImFont(nGetFont(index));
+    }
+
+    private native long nGetFont(int index); /*
+        if (!Jni::CheckIndex(env, index, THIS->Fonts.Size)) return 0;
+        return (uintptr_t)(THIS->Fonts[index]);
+    */
+
+    public native int getSourcesSize(); /*
+        return THIS->Sources.Size;
+    */
+
+    public ImFontConfig getSource(int index) {
+        return new ImFontConfig(nGetSource(index));
+    }
+
+    private native long nGetSource(int index); /*
+        if (!Jni::CheckIndex(env, index, THIS->Sources.Size)) return 0;
+        return (uintptr_t)(&THIS->Sources[index]);
+    */
+
+    public native int getTexListSize(); /*
+        return THIS->TexList.Size;
+    */
+
+    public ImTextureData getTexList(int index) {
+        return new ImTextureData(nGetTexList(index));
+    }
+
+    private native long nGetTexList(int index); /*
+        if (!Jni::CheckIndex(env, index, THIS->TexList.Size)) return 0;
+        return (uintptr_t)(THIS->TexList[index]);
+    */
+
+    public native int getDrawListSharedDataSize(); /*
+        return THIS->DrawListSharedDatas.Size;
+    */
+
+    public ImDrawListSharedData getDrawListSharedData(int index) {
+        return new ImDrawListSharedData(nGetDrawListSharedData(index));
+    }
+
+    private native long nGetDrawListSharedData(int index); /*
+        if (!Jni::CheckIndex(env, index, THIS->DrawListSharedDatas.Size)) return 0;
+        return (uintptr_t)(THIS->DrawListSharedDatas[index]);
+    */
+
+    public ImTextureData getTexData() {
+        return new ImTextureData(nGetTexData());
+    }
+
+    private native long nGetTexData(); /*
+        return (uintptr_t)(THIS->TexData);
+    */
+
+    public ImFontAtlasBuilder getBuilder() {
+        return new ImFontAtlasBuilder(nGetBuilder());
+    }
+
+    private native long nGetBuilder(); /*
+        return (uintptr_t)(THIS->Builder);
+    */
+
+    public ImGuiContext getOwnerContext() {
+        return new ImGuiContext(nGetOwnerContext());
+    }
+
+    private native long nGetOwnerContext(); /*
+        return (uintptr_t)(THIS->OwnerContext);
+    */
+
+    public ImFontLoader getFontLoader() {
+        return new ImFontLoader(nGetFontLoader());
+    }
+
+    private native long nGetFontLoader(); /*
+        return (uintptr_t)(THIS->FontLoader);
+    */
+
+    public native long getUserData(); /*
+        return (uintptr_t)THIS->UserData;
+    */
+
+    public native void setUserData(long address); /*
+        THIS->UserData = (void*)(uintptr_t)address;
+    */
+
+    public native long getFontLoaderData(); /*
+        return (uintptr_t)THIS->FontLoaderData;
+    */
+
+    public native void setFontLoaderData(long address); /*
+        THIS->FontLoaderData = (void*)(uintptr_t)address;
+    */
+
+    public int getTexNextUniqueID() {
+        return nGetTexNextUniqueID();
+    }
+
+    private native int nGetTexNextUniqueID(); /*
+        return THIS->TexNextUniqueID;
+    */
+
+    public int getFontNextUniqueID() {
+        return nGetFontNextUniqueID();
+    }
+
+    private native int nGetFontNextUniqueID(); /*
+        return THIS->FontNextUniqueID;
+    */
+
+    public int getRefCount() {
+        return nGetRefCount();
+    }
+
+    private native int nGetRefCount(); /*
+        return THIS->RefCount;
+    */
+
+    public int getFontLoaderFlags() {
+        return nGetFontLoaderFlags();
+    }
+
+    public void setFontLoaderFlags(final int value) {
+        nSetFontLoaderFlags(value);
+    }
+
+    private native int nGetFontLoaderFlags(); /*
+        return THIS->FontLoaderFlags;
+    */
+
+    private native void nSetFontLoaderFlags(int value); /*
+        THIS->FontLoaderFlags = value;
+    */
+
+    public boolean getRendererHasTextures() {
+        return nGetRendererHasTextures();
+    }
+
+    private native boolean nGetRendererHasTextures(); /*
+        return THIS->RendererHasTextures;
+    */
+
+    public boolean getTexIsBuilt() {
+        return nGetTexIsBuilt();
+    }
+
+    private native boolean nGetTexIsBuilt(); /*
+        return THIS->TexIsBuilt;
+    */
+
+    public boolean getTexPixelsUseColors() {
+        return nGetTexPixelsUseColors();
+    }
+
+    private native boolean nGetTexPixelsUseColors(); /*
+        return THIS->TexPixelsUseColors;
+    */
+
+    public ImVec2 getTexUvScale() {
+        final ImVec2 dst = new ImVec2();
+        nGetTexUvScale(dst);
+        return dst;
+    }
+
+    public float getTexUvScaleX() {
+        return nGetTexUvScaleX();
+    }
+
+    public float getTexUvScaleY() {
+        return nGetTexUvScaleY();
+    }
+
+    public void getTexUvScale(final ImVec2 dst) {
+        nGetTexUvScale(dst);
+    }
+
+    private native void nGetTexUvScale(ImVec2 dst); /*
+        Jni::ImVec2Cpy(env, THIS->TexUvScale, dst);
+    */
+
+    private native float nGetTexUvScaleX(); /*
+        return THIS->TexUvScale.x;
+    */
+
+    private native float nGetTexUvScaleY(); /*
+        return THIS->TexUvScale.y;
+    */
+
+    public ImVec2 getTexUvWhitePixel() {
+        final ImVec2 dst = new ImVec2();
+        nGetTexUvWhitePixel(dst);
+        return dst;
+    }
+
+    public float getTexUvWhitePixelX() {
+        return nGetTexUvWhitePixelX();
+    }
+
+    public float getTexUvWhitePixelY() {
+        return nGetTexUvWhitePixelY();
+    }
+
+    public void getTexUvWhitePixel(final ImVec2 dst) {
+        nGetTexUvWhitePixel(dst);
+    }
+
+    private native void nGetTexUvWhitePixel(ImVec2 dst); /*
+        Jni::ImVec2Cpy(env, THIS->TexUvWhitePixel, dst);
+    */
+
+    private native float nGetTexUvWhitePixelX(); /*
+        return THIS->TexUvWhitePixel.x;
+    */
+
+    private native float nGetTexUvWhitePixelY(); /*
+        return THIS->TexUvWhitePixel.y;
+    */
+
+    public native int getTexUvLinesSize(); /*
+        return IM_DRAWLIST_TEX_LINES_WIDTH_MAX + 1;
+    */
+
+    public void getTexUvLine(final int index, final ImVec4 out) {
+        nGetTexUvLine(index, out);
+    }
+
+    private native void nGetTexUvLine(int index, ImVec4 out); /*
+        if (!Jni::CheckIndex(env, index, IM_DRAWLIST_TEX_LINES_WIDTH_MAX + 1)) return;
+        Jni::ImVec4Cpy(env, THIS->TexUvLines[index], out);
+    */
+
+    public native String getFontLoaderName(); /*
+        return THIS->FontLoaderName ? env->NewStringUTF(THIS->FontLoaderName) : nullptr;
+    */
+
+    public native int getTexDesiredFormat(); /*
+        return THIS->TexDesiredFormat;
+    */
+
+    public native void setTexDesiredFormat(int format); /*
+        THIS->TexDesiredFormat = (ImTextureFormat)format;
+    */
+
+    public void removeFont(final ImFont font) {
+        nRemoveFont(font.ptr);
+    }
+
+    private native void nRemoveFont(long font); /*
+        THIS->RemoveFont(reinterpret_cast<ImFont*>(font));
+    */
+
+    public void compactCache() {
+        nCompactCache();
+    }
+
+    private native void nCompactCache(); /*
+        THIS->CompactCache();
+    */
+
+    public void setFontLoader(final ImFontLoader loader) {
+        nSetFontLoader(loader == null ? 0 : loader.ptr);
+    }
+
+    private native void nSetFontLoader(long loader); /*
+        THIS->SetFontLoader((const ImFontLoader*)(uintptr_t)loader);
+    */
+
+    public int addCustomRect(final int width, final int height) {
+        return nAddCustomRect(width, height);
+    }
+
+    public int addCustomRect(final int width, final int height, final ImFontAtlasRect outRect) {
+        return nAddCustomRect(width, height, outRect.ptr);
+    }
+
+    private native int nAddCustomRect(int width, int height); /*
+        return THIS->AddCustomRect(width, height);
+    */
+
+    private native int nAddCustomRect(int width, int height, long outRect); /*
+        return THIS->AddCustomRect(width, height, reinterpret_cast<ImFontAtlasRect*>(outRect));
+    */
+
+    public boolean getCustomRect(final int id, final ImFontAtlasRect outRect) {
+        return nGetCustomRect(id, outRect == null ? 0 : outRect.ptr);
+    }
+
+    private native boolean nGetCustomRect(int id, long outRect); /*
+        return THIS->GetCustomRect(id, (ImFontAtlasRect*)(uintptr_t)outRect);
+    */
+
+    public void removeCustomRect(final int id) {
+        nRemoveCustomRect(id);
+    }
+
+    private native void nRemoveCustomRect(int id); /*
+        THIS->RemoveCustomRect(id);
+    */
+
+    @Override
+    protected native void delete(); /*
+        delete THIS;
+    */
+
+    public ImFont addFontFromFileTTF(final String filename) {
+        return addFontFromFileTTF(filename, 0.0f);
+    }
+
+    public ImFont addFontFromMemoryTTF(final byte[] data) {
+        return addFontFromMemoryTTF(data, 0.0f);
+    }
+
+    public ImFont addFontFromMemoryCompressedTTF(final byte[] data) {
+        return addFontFromMemoryCompressedTTF(data, 0.0f);
+    }
+
+    public ImFont addFontFromMemoryCompressedBase85TTF(final String data) {
+        return addFontFromMemoryCompressedBase85TTF(data, 0.0f);
+    }
+
+    public ImFont addFontFromMemoryCompressedBase85TTF(final String data, final float sizePixels) {
+        return new ImFont(nAddFontFromMemoryCompressedBase85TTF(data, sizePixels, 0, null));
+    }
+
+    public ImVectorView<ImFont> getFonts() {
+        return new ImVectorView<>(this::getFontsSize, this::getFont);
+    }
+
+    public ImVectorView<ImFontConfig> getSources() {
+        return new ImVectorView<>(this::getSourcesSize, this::getSource);
+    }
+
+    public ImVectorView<ImDrawListSharedData> getDrawListSharedData() {
+        return new ImVectorView<>(this::getDrawListSharedDataSize, this::getDrawListSharedData);
+    }
+
+    public ImVectorView<ImTextureData> getTexList() {
+        return new ImVectorView<>(this::getTexListSize, this::getTexList);
+    }
 
     /*JNI
         #undef THIS

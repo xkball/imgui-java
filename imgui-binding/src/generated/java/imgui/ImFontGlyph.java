@@ -1,12 +1,12 @@
 package imgui;
 
-import imgui.binding.ImGuiStructDestroyable;
+import imgui.binding.ImGuiOwnedStruct;
 
 /**
  * Hold rendering data for one glyph.
  * (Note: some language parsers may fail to convert the 31+1 bitfield members, in this case maybe drop store a single u32 or we can rework this)
  */
-public final class ImFontGlyph extends ImGuiStructDestroyable {
+public final class ImFontGlyph extends ImGuiOwnedStruct {
     public ImFontGlyph() {
         super();
     }
@@ -291,6 +291,43 @@ public final class ImFontGlyph extends ImGuiStructDestroyable {
 
     private native void nSetV1(float value); /*
         THIS->V1 = value;
+    */
+
+    public int getSourceIdx() {
+        return nGetSourceIdx();
+    }
+
+    public void setSourceIdx(final int value) {
+        nSetSourceIdx(value);
+    }
+
+    private native int nGetSourceIdx(); /*
+        return THIS->SourceIdx;
+    */
+
+    private native void nSetSourceIdx(int value); /*
+        THIS->SourceIdx = value;
+    */
+
+    public int getPackId() {
+        return nGetPackId();
+    }
+
+    public void setPackId(final int value) {
+        nSetPackId(value);
+    }
+
+    private native int nGetPackId(); /*
+        return THIS->PackId;
+    */
+
+    private native void nSetPackId(int value); /*
+        THIS->PackId = value;
+    */
+
+    @Override
+    protected native void delete(); /*
+        delete THIS;
     */
 
     /*JNI

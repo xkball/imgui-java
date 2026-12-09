@@ -9,9 +9,37 @@ static jfieldID imVec4YID;
 static jfieldID imVec4ZID;
 static jfieldID imVec4WID;
 
+static jclass textureRefClass;
+static jfieldID textureDataField;
+static jfieldID textureIdField;
+static jmethodID textureRefConstructor;
+
 namespace Jni
 {
+    bool CheckIndex(JNIEnv* env, jint index, jint size) {
+        if (index >= 0 && index < size) return true;
+        env->ThrowNew(env->FindClass("java/lang/IndexOutOfBoundsException"), "Index outside native collection");
+        return false;
+    }
+
+    bool CheckTextRange(JNIEnv* env, jobject buffer, jint begin, jint end) {
+        if (buffer && begin >= 0 && end >= begin && end <= env->GetDirectBufferCapacity(buffer))
+            return true;
+        env->ThrowNew(env->FindClass("java/lang/IllegalArgumentException"), "Invalid direct UTF-8 buffer range");
+        return false;
+    }
+
+    const char* TextBytes(JNIEnv* env, jobject buffer) {
+        const char* bytes = static_cast<const char*>(env->GetDirectBufferAddress(buffer));
+        return bytes ? bytes : "";
+    }
+
     void InitCommon(JNIEnv* env) {
+        textureRefClass = (jclass)env->NewGlobalRef(env->FindClass("imgui/ImTextureRef"));
+        textureDataField = env->GetFieldID(textureRefClass, "textureData", "J");
+        textureIdField = env->GetFieldID(textureRefClass, "textureId", "J");
+        textureRefConstructor = env->GetMethodID(textureRefClass, "<init>", "(JJ)V");
+
         jclass jImVec2Class = env->FindClass("imgui/ImVec2");
         imVec2XID = env->GetFieldID(jImVec2Class, "x", "F");
         imVec2YID = env->GetFieldID(jImVec2Class, "y", "F");
@@ -21,6 +49,16 @@ namespace Jni
         imVec4YID = env->GetFieldID(jImVec4Class, "y", "F");
         imVec4ZID = env->GetFieldID(jImVec4Class, "z", "F");
         imVec4WID = env->GetFieldID(jImVec4Class, "w", "F");
+    }
+
+    ImTextureRef GetTextureRef(JNIEnv* env, jobject ref) {
+        ImTextureRef value((ImTextureID)env->GetLongField(ref, textureIdField));
+        value._TexData = (ImTextureData*)(uintptr_t)env->GetLongField(ref, textureDataField);
+        return value;
+    }
+
+    jobject NewTextureRef(JNIEnv* env, ImTextureRef ref) {
+        return env->NewObject(textureRefClass, textureRefConstructor, (jlong)(uintptr_t)ref._TexData, (jlong)ref._TexID);
     }
 
     void ImVec2Cpy(JNIEnv* env, ImVec2* src, jobject dst) {

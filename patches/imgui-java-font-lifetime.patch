@@ -1,0 +1,52 @@
+--- a/imgui_draw.cpp
++++ b/imgui_draw.cpp
+@@ -36,6 +36,7 @@
+ #include "imgui.h"
+ #ifndef IMGUI_DISABLE
+ #include "imgui_internal.h"
++#include "jni_font_lifetime.h"
+ #ifdef IMGUI_ENABLE_FREETYPE
+ #include "misc/freetype/imgui_freetype.h"
+ #endif
+@@ -2669,6 +2670,7 @@
+     ClearTexData();
+     TexList.clear_delete();
+     TexData = NULL;
++    Jni::ReleaseFontLoader(FontLoader);
+ }
+ 
+ // If you call this mid-frame, you would need to add new font and bind them!
+@@ -3071,6 +3073,13 @@
+ 
+     // Sanity check
+     // We don't round cfg.SizePixels yet as relative size of merged fonts are used afterwards.
++    Jni::RetainFontLoader(font_cfg->FontLoader);
++    if (font_cfg->GlyphRanges != NULL)
++    {
++        const ImWchar* end = font_cfg->GlyphRanges;
++        while (*end) end += 2;
++        font_cfg->GlyphRanges = (ImWchar*)ImMemdup(font_cfg->GlyphRanges, sizeof(ImWchar) * (end - font_cfg->GlyphRanges + 1));
++    }
+     if (font_cfg->GlyphExcludeRanges != NULL)
+     {
+         int size = 0;
+@@ -3473,6 +3482,8 @@
+     if (atlas->Builder && atlas->FontLoader && atlas->FontLoader->LoaderShutdown)
+         atlas->FontLoader->LoaderShutdown(atlas);
+ 
++    Jni::RetainFontLoader(font_loader);
++    Jni::ReleaseFontLoader(atlas->FontLoader);
+     atlas->FontLoader = font_loader;
+     atlas->FontLoaderName = font_loader ? font_loader->Name : "NULL";
+     IM_ASSERT(atlas->FontLoaderData == NULL);
+@@ -3708,6 +3719,10 @@
+     if (src->FontDataOwnedByAtlas)
+         IM_FREE(src->FontData);
+     src->FontData = NULL;
++    Jni::ReleaseFontLoader(src->FontLoader);
++    src->FontLoader = NULL;
++    IM_FREE((void*)src->GlyphRanges);
++    src->GlyphRanges = NULL;
+     if (src->GlyphExcludeRanges)
+         IM_FREE((void*)src->GlyphExcludeRanges);
+     src->GlyphExcludeRanges = NULL;

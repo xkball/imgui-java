@@ -1,16 +1,18 @@
 package imgui;
 
-import imgui.binding.ImGuiStructDestroyable;
+import imgui.binding.ImGuiOwnedStruct;
 import imgui.binding.annotation.BindingField;
 import imgui.binding.annotation.BindingSource;
 
+import java.nio.ByteBuffer;
+
 @BindingSource
-public final class ImFontConfig extends ImGuiStructDestroyable {
+public final class ImFontConfig extends ImGuiOwnedStruct {
     public ImFontConfig() {
         super();
     }
 
-    ImFontConfig(final long ptr) {
+    public ImFontConfig(final long ptr) {
         super(ptr);
     }
 
@@ -21,11 +23,13 @@ public final class ImFontConfig extends ImGuiStructDestroyable {
 
     /*JNI
         #include "_common.h"
+        #include "jni_font_input.h"
+        #include "imgui_internal.h"
         #define THIS ((ImFontConfig*)STRUCT_PTR)
      */
 
     private native long nCreate(); /*
-        ImFontConfig* cfg = new ImFontConfig();
+        ImFontConfig* cfg = new Jni::FontConfig();
         cfg->FontDataOwnedByAtlas = false;
         return (uintptr_t)cfg;
     */
@@ -36,22 +40,61 @@ public final class ImFontConfig extends ImGuiStructDestroyable {
     public native byte[] getFontData(); /*
         int size = THIS->FontDataSize;
         jbyteArray jBuf = env->NewByteArray(size);
-        env->SetByteArrayRegion(jBuf, 0, size, (jbyte*)THIS->FontData);
+        if (size) env->SetByteArrayRegion(jBuf, 0, size, (jbyte*)THIS->FontData);
         return jBuf;
     */
 
     /**
      * TTF/OTF data
      */
-    public native void setFontData(byte[] fontData); /*
-        THIS->FontData = &fontData[0];
+    public void setFontData(final byte[] fontData) {
+        requireOwned();
+        nSetFontBytes(fontData);
+    }
+
+    private native void nSetFontBytes(byte[] bytes); /*MANUAL
+        auto* cfg = static_cast<Jni::FontConfig*>(THIS);
+        cfg->bytes.resize(obj_bytes ? env->GetArrayLength(obj_bytes) : 0);
+        if (!cfg->bytes.empty())
+            env->GetByteArrayRegion(obj_bytes, 0, (jsize)cfg->bytes.size(), cfg->bytes.data());
+        cfg->setBytes();
+    */
+
+    public void setFontDataBuffer(final ByteBuffer data) {
+        requireOwned();
+        if (!data.isDirect()) {
+            throw new IllegalArgumentException("Expected a direct font buffer");
+        }
+        nSetFontBuffer(data.slice(), data.remaining());
+    }
+
+    private native void nSetFontBuffer(ByteBuffer data, int length); /*
+        auto* cfg = static_cast<Jni::FontConfig*>(THIS);
+        cfg->bytes.resize(length);
+        if (length) memcpy(cfg->bytes.data(), data, length);
+        cfg->setBytes();
     */
 
     /**
      * TTF/OTF data size
      */
-    @BindingField
-    public int FontDataSize;
+    public native int getFontDataSize(); /*
+        return THIS->FontDataSize;
+    */
+
+    public void setFontDataSize(final int size) {
+        requireOwned();
+        nSetFontDataSize(size);
+    }
+
+    private native void nSetFontDataSize(int size); /*
+        auto* cfg = static_cast<Jni::FontConfig*>(THIS);
+        if (size < 0 || (size_t)size > cfg->bytes.size()) {
+            env->ThrowNew(env->FindClass("java/lang/IllegalArgumentException"), "Size exceeds font data");
+            return;
+        }
+        cfg->FontDataSize = size;
+    */
 
     /**
      * TTF/OTF data ownership taken by the container ImFontAtlas (will delete memory itself).
@@ -106,39 +149,37 @@ public final class ImFontConfig extends ImGuiStructDestroyable {
     @BindingField
     public ImVec2 GlyphOffset;
 
-    private short[] glyphRanges;
-
     /**
      * Pointer to a user-provided list of Unicode range (2 value per range, values are inclusive, zero-terminated list).
      * THE ARRAY DATA NEEDS TO PERSIST AS LONG AS THE FONT IS ALIVE.
      */
-    public short[] getGlyphRanges() {
-        return glyphRanges;
-    }
+    public native short[] getGlyphRanges(); /*
+        return Jni::ReadRanges(env, THIS->GlyphRanges);
+    */
 
     /**
      * Pointer to a user-provided list of Unicode range (2 value per range, values are inclusive, zero-terminated list).
      * THE ARRAY DATA NEEDS TO PERSIST AS LONG AS THE FONT IS ALIVE.
      */
     public void setGlyphRanges(final short[] glyphRanges) {
-        this.glyphRanges = glyphRanges;
+        requireOwned();
         nSetGlyphRanges(glyphRanges);
     }
 
-    private native void nSetGlyphRanges(short[] glyphRanges); /*
-        THIS->GlyphRanges = glyphRanges != NULL ? (ImWchar*)&glyphRanges[0] : NULL;
+    private native void nSetGlyphRanges(short[] input); /*MANUAL
+        auto* cfg = static_cast<Jni::FontConfig*>(THIS);
+        if (Jni::CopyRanges(env, obj_input, cfg->ranges))
+            cfg->GlyphRanges = cfg->ranges.empty() ? nullptr : cfg->ranges.data();
     */
-
-    private short[] glyphExcludeRanges;
 
     /**
      * Exclude ranges (list of Unicode range pairs, zero-terminated) from this font source when merging
      * multiple fonts -- useful to avoid one font's glyphs masking another's. New in imgui 1.92.
      * THE ARRAY DATA NEEDS TO PERSIST AS LONG AS THE FONT IS ALIVE.
      */
-    public short[] getGlyphExcludeRanges() {
-        return glyphExcludeRanges;
-    }
+    public native short[] getGlyphExcludeRanges(); /*
+        return Jni::ReadRanges(env, THIS->GlyphExcludeRanges);
+    */
 
     /**
      * Exclude ranges (list of Unicode range pairs, zero-terminated) from this font source when merging
@@ -146,12 +187,14 @@ public final class ImFontConfig extends ImGuiStructDestroyable {
      * THE ARRAY DATA NEEDS TO PERSIST AS LONG AS THE FONT IS ALIVE.
      */
     public void setGlyphExcludeRanges(final short[] glyphExcludeRanges) {
-        this.glyphExcludeRanges = glyphExcludeRanges;
+        requireOwned();
         nSetGlyphExcludeRanges(glyphExcludeRanges);
     }
 
-    private native void nSetGlyphExcludeRanges(short[] glyphExcludeRanges); /*
-        THIS->GlyphExcludeRanges = glyphExcludeRanges != NULL ? (ImWchar*)&glyphExcludeRanges[0] : NULL;
+    private native void nSetGlyphExcludeRanges(short[] input); /*MANUAL
+        auto* cfg = static_cast<Jni::FontConfig*>(THIS);
+        if (Jni::CopyRanges(env, obj_input, cfg->exclusions))
+            cfg->GlyphExcludeRanges = cfg->exclusions.empty() ? nullptr : cfg->exclusions.data();
     */
 
     /**
@@ -204,11 +247,62 @@ public final class ImFontConfig extends ImGuiStructDestroyable {
      * Name (strictly to ease debugging)
      */
     public native void setName(String name); /*
-        strcpy(THIS->Name, name);
+        ImStrncpy(THIS->Name, name, IM_ARRAYSIZE(THIS->Name));
+    */
+
+    @BindingField(accessors = BindingField.Accessor.GETTER)
+    public ImFont DstFont;
+
+    public void setDstFont(final ImFont font) {
+        nSetDstFont(font == null ? 0 : font.ptr);
+    }
+
+    private native void nSetDstFont(long font); /*
+        THIS->DstFont = (ImFont*)(uintptr_t)font;
     */
 
     @BindingField
-    public ImFont DstFont;
+    public float ExtraSizeScale;
+
+    @BindingField
+    public int Flags;
+
+    public ImFontLoader getFontLoader() {
+        return new ImFontLoader(nGetFontLoader());
+    }
+
+    private native long nGetFontLoader(); /*
+        return (uintptr_t)(THIS->FontLoader);
+    */
+
+    public native long getFontLoaderData(); /*
+        return (uintptr_t)THIS->FontLoaderData;
+    */
+
+    public native void setFontLoaderData(long address); /*
+        THIS->FontLoaderData = (void*)(uintptr_t)address;
+    */
+
+    public void setFontLoader(final ImFontLoader loader) {
+        requireOwned();
+        nSetFontLoader(loader == null ? 0 : loader.ptr);
+    }
+
+    private native void nSetFontLoader(long address); /*
+        auto* next = (const ImFontLoader*)(uintptr_t)address;
+        Jni::RetainFontLoader(next);
+        Jni::ReleaseFontLoader(THIS->FontLoader);
+        THIS->FontLoader = next;
+    */
+
+    public native String getName(); /*
+        return env->NewStringUTF(THIS->Name);
+    */
+
+    @Override
+    protected native void delete(); /*
+        delete static_cast<Jni::FontConfig*>(THIS);
+    */
 
     /*JNI
         #undef THIS

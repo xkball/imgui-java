@@ -1,6 +1,6 @@
 package imgui;
 
-import imgui.binding.ImGuiStructDestroyable;
+import imgui.binding.ImGuiOwnedStruct;
 import imgui.binding.annotation.BindingMethod;
 import imgui.binding.annotation.BindingSource;
 import imgui.binding.annotation.OptArg;
@@ -16,7 +16,7 @@ import imgui.binding.annotation.OptArg;
  * Types are NOT stored, so it is up to you to make sure your Key don't collide with different types.
  */
 @BindingSource
-public final class ImGuiStorage extends ImGuiStructDestroyable {
+public final class ImGuiStorage extends ImGuiOwnedStruct {
     public ImGuiStorage() {
         super();
     }
@@ -75,6 +75,11 @@ public final class ImGuiStorage extends ImGuiStructDestroyable {
      */
     @BindingMethod
     public native void SetAllInt(int val);
+
+    @Override
+    protected native void delete(); /*
+        delete THIS;
+    */
 
     /*JNI
         #undef THIS

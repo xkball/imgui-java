@@ -338,19 +338,8 @@ public final class ImGuiIO extends ImGuiStruct {
         return new ImFont(nGetFontDefault());
     }
 
-    /**
-     * Font to use on NewFrame(). Use NULL to uses Fonts{@code ->}Fonts[0].
-     */
-    public void setFontDefault(final ImFont value) {
-        nSetFontDefault(value.ptr);
-    }
-
     private native long nGetFontDefault(); /*
         return (uintptr_t)THIS->FontDefault;
-    */
-
-    private native void nSetFontDefault(long value); /*
-        THIS->FontDefault = reinterpret_cast<ImFont*>(value);
     */
 
     /**
@@ -3000,6 +2989,14 @@ public final class ImGuiIO extends ImGuiStruct {
     */
 
     // TODO: InputQueueCharacters
+
+    public void setFontDefault(final ImFont font) {
+        nSetFontDefault(font == null ? 0 : font.ptr);
+    }
+
+    private native void nSetFontDefault(long font); /*
+        THIS->FontDefault = (ImFont*)(uintptr_t)font;
+    */
 
     /*JNI
         #undef THIS

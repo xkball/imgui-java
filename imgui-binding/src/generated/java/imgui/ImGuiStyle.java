@@ -1999,6 +1999,22 @@ public final class ImGuiStyle extends ImGuiStructDestroyable {
         THIS->ScaleAllSizes(scaleFactor);
     */
 
+    public float getFontSizeBase() {
+        return nGetFontSizeBase();
+    }
+
+    public void setFontSizeBase(final float value) {
+        nSetFontSizeBase(value);
+    }
+
+    private native float nGetFontSizeBase(); /*
+        return THIS->FontSizeBase;
+    */
+
+    private native void nSetFontSizeBase(float value); /*
+        THIS->FontSizeBase = value;
+    */
+
     /*JNI
         #undef THIS
      */

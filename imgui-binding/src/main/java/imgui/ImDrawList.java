@@ -1,11 +1,15 @@
 package imgui;
 
 import imgui.binding.ImGuiStruct;
+import imgui.binding.ImVectorView;
 import imgui.binding.annotation.ArgValue;
 import imgui.binding.annotation.BindingField;
 import imgui.binding.annotation.BindingMethod;
 import imgui.binding.annotation.BindingSource;
 import imgui.binding.annotation.OptArg;
+import imgui.internal.ImDrawListSharedData;
+
+import java.nio.ByteBuffer;
 
 /**
  * Draw command list
@@ -125,6 +129,9 @@ public final class ImDrawList extends ImGuiStruct {
     @BindingMethod
     public native void AddText(ImFont font, int fontSize, ImVec2 pos, int col, String textBegin, @OptArg(callValue = "NULL") String textEnd, @OptArg(callValue = "0.0f") float wrapWidth, @OptArg @ArgValue(callPrefix = "&") ImVec4 cpuFineClipRect);
 
+    @BindingMethod
+    public native void AddText(ImFont font, float fontSize, ImVec2 pos, int col, String text);
+
     /**
      * Cubic Bezier (4 control points)
      */
@@ -159,10 +166,19 @@ public final class ImDrawList extends ImGuiStruct {
     public native void AddImage(@ArgValue(callPrefix = "(ImTextureID)(uintptr_t)") long textureID, ImVec2 pMin, ImVec2 pMax, @OptArg ImVec2 uvMin, @OptArg ImVec2 uvMax, @OptArg int col);
 
     @BindingMethod
+    public native void AddImage(@ArgValue(callValue = "Jni::GetTextureRef(env, texRef)") ImTextureRef texRef, ImVec2 pMin, ImVec2 pMax, @OptArg ImVec2 uvMin, @OptArg ImVec2 uvMax, @OptArg int col);
+
+    @BindingMethod
     public native void AddImageQuad(@ArgValue(callPrefix = "(ImTextureID)(uintptr_t)") long textureID, ImVec2 p1, ImVec2 p2, ImVec2 p3, ImVec2 p4, @OptArg ImVec2 uv1, @OptArg ImVec2 uv2, @OptArg ImVec2 uv3, @OptArg ImVec2 uv4, @OptArg int col);
 
     @BindingMethod
+    public native void AddImageQuad(@ArgValue(callValue = "Jni::GetTextureRef(env, texRef)") ImTextureRef texRef, ImVec2 p1, ImVec2 p2, ImVec2 p3, ImVec2 p4, @OptArg ImVec2 uv1, @OptArg ImVec2 uv2, @OptArg ImVec2 uv3, @OptArg ImVec2 uv4, @OptArg int col);
+
+    @BindingMethod
     public native void AddImageRounded(@ArgValue(callPrefix = "(ImTextureID)(uintptr_t)") long textureID, ImVec2 pMin, ImVec2 pMax, ImVec2 uvMin, ImVec2 uvMax, int col, float rounding, @OptArg int imDrawFlags);
+
+    @BindingMethod
+    public native void AddImageRounded(@ArgValue(callValue = "Jni::GetTextureRef(env, texRef)") ImTextureRef texRef, ImVec2 pMin, ImVec2 pMax, ImVec2 uvMin, ImVec2 uvMax, int col, float rounding, @OptArg int imDrawFlags);
 
     // Stateful path API, add points then finish with PathFillConvex() or PathStroke()
     // - Important: filled shapes must always use clockwise winding order! The anti-aliasing fringe depends on it. Counter-clockwise shapes will have "inward" anti-aliasing.
@@ -258,6 +274,83 @@ public final class ImDrawList extends ImGuiStruct {
 
     @BindingMethod
     public native void PrimVtx(ImVec2 pos, ImVec2 uv, int col);
+
+    public ImDrawCmd getCmd(int index) {
+        return new ImDrawCmd(nGetCmd(index));
+    }
+
+    private native long nGetCmd(int index); /*
+        if (!Jni::CheckIndex(env, index, THIS->CmdBuffer.Size)) return 0;
+        return (uintptr_t)(&THIS->CmdBuffer[index]);
+    */
+
+    public ImDrawCmdHeader getCmdHeader() {
+        return new ImDrawCmdHeader(nGetCmdHeader());
+    }
+
+    private native long nGetCmdHeader(); /*
+        return (uintptr_t)(&THIS->_CmdHeader);
+    */
+
+    public native int getTextureStackSize(); /*
+        return THIS->_TextureStack.Size;
+    */
+
+    public native ImTextureRef getTextureStack(int index); /*
+        if (!Jni::CheckIndex(env, index, THIS->_TextureStack.Size)) return nullptr;
+        return Jni::NewTextureRef(env, THIS->_TextureStack[index]);
+    */
+
+    @BindingMethod
+    public native void PushTexture(@ArgValue(callValue = "Jni::GetTextureRef(env, texRef)") ImTextureRef texRef);
+
+    @BindingMethod
+    public native void PopTexture();
+
+    @BindingMethod(name = "setTexture", callName = "_SetTexture")
+    public native void SetTexture(@ArgValue(callValue = "Jni::GetTextureRef(env, texRef)") ImTextureRef texRef);
+
+    public native void addCallback(long callback, long userData, long size); /*
+        THIS->AddCallback((ImDrawCallback)(uintptr_t)callback, (void*)(uintptr_t)userData, (size_t)size);
+    */
+
+
+
+    public ImDrawListSharedData getSharedData() {
+        return new ImDrawListSharedData(nGetSharedData());
+    }
+
+    private native long nGetSharedData(); /*
+        return (uintptr_t)(THIS->_Data);
+    */
+
+    public void addText(final ImFont font, final float size, final ImVec2 pos, final int color, final ByteBuffer text, final int begin, final int end, final float wrapWidth, final ImVec4 clip) {
+        nAddTextUtf8(font == null ? 0 : font.ptr, size, pos.x, pos.y, color, text, begin, end, wrapWidth, clip);
+    }
+
+    private native void nAddTextUtf8(long font, float size, float x, float y, int color, ByteBuffer text, int begin, int end, float wrapWidth, ImVec4 clip); /*MANUAL
+        if (!Jni::CheckTextRange(env, text, begin, end)) return;
+        const char* bytes = Jni::TextBytes(env, text);
+        ImVec4 r;
+        if (clip) Jni::ImVec4Cpy(env, clip, &r);
+        THIS->AddText((ImFont*)(uintptr_t)font, size, ImVec2(x, y), color, bytes + begin, bytes + end, wrapWidth, clip ? &r : nullptr);
+    */
+
+    public native void addResetRenderStateCallback(); /*
+        THIS->AddCallback(ImDrawCallback_ResetRenderState, nullptr);
+    */
+
+    public native int getCmdBufferSize(); /*
+        return THIS->CmdBuffer.Size;
+    */
+
+    public ImVectorView<ImTextureRef> getTextureStack() {
+        return new ImVectorView<>(this::getTextureStackSize, this::getTextureStack);
+    }
+
+    public ImVectorView<ImDrawCmd> getCmdBuffer() {
+        return new ImVectorView<>(this::getCmdBufferSize, this::getCmd);
+    }
 
     /*JNI
         #undef THIS

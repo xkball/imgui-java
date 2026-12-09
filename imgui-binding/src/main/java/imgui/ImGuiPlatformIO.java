@@ -545,4 +545,40 @@ public final class ImGuiPlatformIO extends ImGuiStruct {
     private native long nGetViewports(int idx); /*
         return (uintptr_t)IMGUI_PLATFORM_IO->Viewports[idx];
     */
+    public ImTextureDataList getTextures() {
+        return new ImTextureDataList(nGetTextures());
+    }
+
+    private native long nGetTextures(); /*
+        return (uintptr_t)(&IMGUI_PLATFORM_IO->Textures);
+    */
+
+    public native int getRendererTextureMaxWidth(); /*
+        return IMGUI_PLATFORM_IO->Renderer_TextureMaxWidth;
+    */
+
+    public native void setRendererTextureMaxWidth(int value); /*
+        IMGUI_PLATFORM_IO->Renderer_TextureMaxWidth = value;
+    */
+
+    public native int getRendererTextureMaxHeight(); /*
+        return IMGUI_PLATFORM_IO->Renderer_TextureMaxHeight;
+    */
+
+    public native void setRendererTextureMaxHeight(int value); /*
+        IMGUI_PLATFORM_IO->Renderer_TextureMaxHeight = value;
+    */
+
+    public native long getRendererRenderState(); /*
+        return (uintptr_t)IMGUI_PLATFORM_IO->Renderer_RenderState;
+    */
+
+    public native void setRendererRenderState(long address); /*
+        IMGUI_PLATFORM_IO->Renderer_RenderState = (void*)(uintptr_t)address;
+    */
+
+    public native void clearRendererHandlers(); /*
+        IMGUI_PLATFORM_IO->ClearRendererHandlers();
+    */
+
 }

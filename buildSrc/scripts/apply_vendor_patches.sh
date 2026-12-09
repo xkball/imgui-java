@@ -36,3 +36,7 @@ apply_patch_idempotent \
 apply_patch_idempotent \
     "$(pwd)/patches/imgui-node-editor-libcxx-exception.patch" \
     include/imgui-node-editor
+
+apply_patch_idempotent \
+    "$(pwd)/patches/imgui-java-font-lifetime.patch" \
+    include/imgui

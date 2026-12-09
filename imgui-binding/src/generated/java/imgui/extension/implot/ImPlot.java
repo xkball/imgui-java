@@ -1,6 +1,7 @@
 package imgui.extension.implot;
 
 import imgui.ImDrawList;
+import imgui.ImTextureRef;
 import imgui.ImVec2;
 import imgui.ImVec4;
 import imgui.internal.ImGuiContext;
@@ -15045,6 +15046,101 @@ public final class ImPlot {
         if (labelId != NULL) env->ReleaseStringUTFChars(obj_labelId, labelId);
     */
 
+    public static void plotImage(final String labelId, final ImTextureRef texRef, final ImPlotPoint boundsMin, final ImPlotPoint boundsMax) {
+        nPlotImage(labelId, texRef, boundsMin.x, boundsMin.y, boundsMax.x, boundsMax.y);
+    }
+
+    public static void plotImage(final String labelId, final ImTextureRef texRef, final double boundsMinX, final double boundsMinY, final double boundsMaxX, final double boundsMaxY) {
+        nPlotImage(labelId, texRef, boundsMinX, boundsMinY, boundsMaxX, boundsMaxY);
+    }
+
+    public static void plotImage(final String labelId, final ImTextureRef texRef, final ImPlotPoint boundsMin, final ImPlotPoint boundsMax, final ImVec2 uv0) {
+        nPlotImage(labelId, texRef, boundsMin.x, boundsMin.y, boundsMax.x, boundsMax.y, uv0.x, uv0.y);
+    }
+
+    public static void plotImage(final String labelId, final ImTextureRef texRef, final ImPlotPoint boundsMin, final ImPlotPoint boundsMax, final float uv0X, final float uv0Y) {
+        nPlotImage(labelId, texRef, boundsMin.x, boundsMin.y, boundsMax.x, boundsMax.y, uv0X, uv0Y);
+    }
+
+    public static void plotImage(final String labelId, final ImTextureRef texRef, final double boundsMinX, final double boundsMinY, final double boundsMaxX, final double boundsMaxY, final ImVec2 uv0) {
+        nPlotImage(labelId, texRef, boundsMinX, boundsMinY, boundsMaxX, boundsMaxY, uv0.x, uv0.y);
+    }
+
+    public static void plotImage(final String labelId, final ImTextureRef texRef, final ImPlotPoint boundsMin, final ImPlotPoint boundsMax, final ImVec2 uv0, final ImVec2 uv1) {
+        nPlotImage(labelId, texRef, boundsMin.x, boundsMin.y, boundsMax.x, boundsMax.y, uv0.x, uv0.y, uv1.x, uv1.y);
+    }
+
+    public static void plotImage(final String labelId, final ImTextureRef texRef, final ImPlotPoint boundsMin, final ImPlotPoint boundsMax, final float uv0X, final float uv0Y, final float uv1X, final float uv1Y) {
+        nPlotImage(labelId, texRef, boundsMin.x, boundsMin.y, boundsMax.x, boundsMax.y, uv0X, uv0Y, uv1X, uv1Y);
+    }
+
+    public static void plotImage(final String labelId, final ImTextureRef texRef, final double boundsMinX, final double boundsMinY, final double boundsMaxX, final double boundsMaxY, final ImVec2 uv0, final ImVec2 uv1) {
+        nPlotImage(labelId, texRef, boundsMinX, boundsMinY, boundsMaxX, boundsMaxY, uv0.x, uv0.y, uv1.x, uv1.y);
+    }
+
+    public static void plotImage(final String labelId, final ImTextureRef texRef, final ImPlotPoint boundsMin, final ImPlotPoint boundsMax, final ImVec2 uv0, final ImVec2 uv1, final ImVec4 tintCol) {
+        nPlotImage(labelId, texRef, boundsMin.x, boundsMin.y, boundsMax.x, boundsMax.y, uv0.x, uv0.y, uv1.x, uv1.y, tintCol.x, tintCol.y, tintCol.z, tintCol.w);
+    }
+
+    public static void plotImage(final String labelId, final ImTextureRef texRef, final ImPlotPoint boundsMin, final ImPlotPoint boundsMax, final float uv0X, final float uv0Y, final float uv1X, final float uv1Y, final float tintColX, final float tintColY, final float tintColZ, final float tintColW) {
+        nPlotImage(labelId, texRef, boundsMin.x, boundsMin.y, boundsMax.x, boundsMax.y, uv0X, uv0Y, uv1X, uv1Y, tintColX, tintColY, tintColZ, tintColW);
+    }
+
+    public static void plotImage(final String labelId, final ImTextureRef texRef, final double boundsMinX, final double boundsMinY, final double boundsMaxX, final double boundsMaxY, final ImVec2 uv0, final ImVec2 uv1, final ImVec4 tintCol) {
+        nPlotImage(labelId, texRef, boundsMinX, boundsMinY, boundsMaxX, boundsMaxY, uv0.x, uv0.y, uv1.x, uv1.y, tintCol.x, tintCol.y, tintCol.z, tintCol.w);
+    }
+
+    public static void plotImage(final String labelId, final ImTextureRef texRef, final ImPlotPoint boundsMin, final ImPlotPoint boundsMax, final ImVec2 uv0, final ImVec2 uv1, final ImVec4 tintCol, final ImPlotSpec spec) {
+        nPlotImage(labelId, texRef, boundsMin.x, boundsMin.y, boundsMax.x, boundsMax.y, uv0.x, uv0.y, uv1.x, uv1.y, tintCol.x, tintCol.y, tintCol.z, tintCol.w, spec.ptr);
+    }
+
+    public static void plotImage(final String labelId, final ImTextureRef texRef, final ImPlotPoint boundsMin, final ImPlotPoint boundsMax, final float uv0X, final float uv0Y, final float uv1X, final float uv1Y, final float tintColX, final float tintColY, final float tintColZ, final float tintColW, final ImPlotSpec spec) {
+        nPlotImage(labelId, texRef, boundsMin.x, boundsMin.y, boundsMax.x, boundsMax.y, uv0X, uv0Y, uv1X, uv1Y, tintColX, tintColY, tintColZ, tintColW, spec.ptr);
+    }
+
+    public static void plotImage(final String labelId, final ImTextureRef texRef, final double boundsMinX, final double boundsMinY, final double boundsMaxX, final double boundsMaxY, final ImVec2 uv0, final ImVec2 uv1, final ImVec4 tintCol, final ImPlotSpec spec) {
+        nPlotImage(labelId, texRef, boundsMinX, boundsMinY, boundsMaxX, boundsMaxY, uv0.x, uv0.y, uv1.x, uv1.y, tintCol.x, tintCol.y, tintCol.z, tintCol.w, spec.ptr);
+    }
+
+    private static native void nPlotImage(String labelId, ImTextureRef texRef, double boundsMinX, double boundsMinY, double boundsMaxX, double boundsMaxY); /*MANUAL
+        auto labelId = obj_labelId == NULL ? NULL : (char*)env->GetStringUTFChars(obj_labelId, JNI_FALSE);
+        ImPlot::PlotImage(labelId, Jni::GetTextureRef(env, texRef), ImPlotPoint(boundsMinX, boundsMinY), ImPlotPoint(boundsMaxX, boundsMaxY));
+        if (labelId != NULL) env->ReleaseStringUTFChars(obj_labelId, labelId);
+    */
+
+    private static native void nPlotImage(String labelId, ImTextureRef texRef, double boundsMinX, double boundsMinY, double boundsMaxX, double boundsMaxY, float uv0X, float uv0Y); /*MANUAL
+        auto labelId = obj_labelId == NULL ? NULL : (char*)env->GetStringUTFChars(obj_labelId, JNI_FALSE);
+        ImVec2 uv0 = ImVec2(uv0X, uv0Y);
+        ImPlot::PlotImage(labelId, Jni::GetTextureRef(env, texRef), ImPlotPoint(boundsMinX, boundsMinY), ImPlotPoint(boundsMaxX, boundsMaxY), uv0);
+        if (labelId != NULL) env->ReleaseStringUTFChars(obj_labelId, labelId);
+    */
+
+    private static native void nPlotImage(String labelId, ImTextureRef texRef, double boundsMinX, double boundsMinY, double boundsMaxX, double boundsMaxY, float uv0X, float uv0Y, float uv1X, float uv1Y); /*MANUAL
+        auto labelId = obj_labelId == NULL ? NULL : (char*)env->GetStringUTFChars(obj_labelId, JNI_FALSE);
+        ImVec2 uv0 = ImVec2(uv0X, uv0Y);
+        ImVec2 uv1 = ImVec2(uv1X, uv1Y);
+        ImPlot::PlotImage(labelId, Jni::GetTextureRef(env, texRef), ImPlotPoint(boundsMinX, boundsMinY), ImPlotPoint(boundsMaxX, boundsMaxY), uv0, uv1);
+        if (labelId != NULL) env->ReleaseStringUTFChars(obj_labelId, labelId);
+    */
+
+    private static native void nPlotImage(String labelId, ImTextureRef texRef, double boundsMinX, double boundsMinY, double boundsMaxX, double boundsMaxY, float uv0X, float uv0Y, float uv1X, float uv1Y, float tintColX, float tintColY, float tintColZ, float tintColW); /*MANUAL
+        auto labelId = obj_labelId == NULL ? NULL : (char*)env->GetStringUTFChars(obj_labelId, JNI_FALSE);
+        ImVec2 uv0 = ImVec2(uv0X, uv0Y);
+        ImVec2 uv1 = ImVec2(uv1X, uv1Y);
+        ImVec4 tintCol = ImVec4(tintColX, tintColY, tintColZ, tintColW);
+        ImPlot::PlotImage(labelId, Jni::GetTextureRef(env, texRef), ImPlotPoint(boundsMinX, boundsMinY), ImPlotPoint(boundsMaxX, boundsMaxY), uv0, uv1, tintCol);
+        if (labelId != NULL) env->ReleaseStringUTFChars(obj_labelId, labelId);
+    */
+
+    private static native void nPlotImage(String labelId, ImTextureRef texRef, double boundsMinX, double boundsMinY, double boundsMaxX, double boundsMaxY, float uv0X, float uv0Y, float uv1X, float uv1Y, float tintColX, float tintColY, float tintColZ, float tintColW, long spec); /*MANUAL
+        auto labelId = obj_labelId == NULL ? NULL : (char*)env->GetStringUTFChars(obj_labelId, JNI_FALSE);
+        ImVec2 uv0 = ImVec2(uv0X, uv0Y);
+        ImVec2 uv1 = ImVec2(uv1X, uv1Y);
+        ImVec4 tintCol = ImVec4(tintColX, tintColY, tintColZ, tintColW);
+        ImPlot::PlotImage(labelId, Jni::GetTextureRef(env, texRef), ImPlotPoint(boundsMinX, boundsMinY), ImPlotPoint(boundsMaxX, boundsMaxY), uv0, uv1, tintCol, *reinterpret_cast<ImPlotSpec*>(spec));
+        if (labelId != NULL) env->ReleaseStringUTFChars(obj_labelId, labelId);
+    */
+
     /**
      * Plots a centered text label at point x,y with an optional pixel offset. Text color can be changed with ImPlot::PushStyleColor(ImPlotCol_InlayText, ...).
      */
@@ -19506,4 +19602,5 @@ public final class ImPlot {
         ImPlot::ShowDemoWindow((pOpen != NULL ? &pOpen[0] : NULL));
         if (pOpen != NULL) env->ReleasePrimitiveArrayCritical(obj_pOpen, pOpen, JNI_FALSE);
     */
+
 }

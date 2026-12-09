@@ -2,8 +2,14 @@ package imgui.internal;
 
 import imgui.ImDrawList;
 import imgui.ImFont;
+import imgui.ImFontAtlas;
+import imgui.ImFontAtlasRect;
+import imgui.ImFontBaked;
+import imgui.ImFontGlyph;
 import imgui.ImGuiPlatformMonitor;
 import imgui.ImGuiViewport;
+import imgui.ImTextureData;
+import imgui.ImTextureRef;
 import imgui.ImVec2;
 import imgui.ImVec4;
 import imgui.type.ImBoolean;
@@ -1315,6 +1321,42 @@ public final class ImGui extends imgui.ImGui {
         return _result;
     */
 
+    public static boolean imageButtonEx(final int id, final ImTextureRef texRef, final ImVec2 size, final ImVec2 uv0, final ImVec2 uv1, final ImVec4 bgCol, final ImVec4 tintCol) {
+        return nImageButtonEx(id, texRef, size.x, size.y, uv0.x, uv0.y, uv1.x, uv1.y, bgCol.x, bgCol.y, bgCol.z, bgCol.w, tintCol.x, tintCol.y, tintCol.z, tintCol.w);
+    }
+
+    public static boolean imageButtonEx(final int id, final ImTextureRef texRef, final float sizeX, final float sizeY, final float uv0X, final float uv0Y, final float uv1X, final float uv1Y, final float bgColX, final float bgColY, final float bgColZ, final float bgColW, final float tintColX, final float tintColY, final float tintColZ, final float tintColW) {
+        return nImageButtonEx(id, texRef, sizeX, sizeY, uv0X, uv0Y, uv1X, uv1Y, bgColX, bgColY, bgColZ, bgColW, tintColX, tintColY, tintColZ, tintColW);
+    }
+
+    public static boolean imageButtonEx(final int id, final ImTextureRef texRef, final ImVec2 size, final ImVec2 uv0, final ImVec2 uv1, final ImVec4 bgCol, final ImVec4 tintCol, final int flags) {
+        return nImageButtonEx(id, texRef, size.x, size.y, uv0.x, uv0.y, uv1.x, uv1.y, bgCol.x, bgCol.y, bgCol.z, bgCol.w, tintCol.x, tintCol.y, tintCol.z, tintCol.w, flags);
+    }
+
+    public static boolean imageButtonEx(final int id, final ImTextureRef texRef, final float sizeX, final float sizeY, final float uv0X, final float uv0Y, final float uv1X, final float uv1Y, final float bgColX, final float bgColY, final float bgColZ, final float bgColW, final float tintColX, final float tintColY, final float tintColZ, final float tintColW, final int flags) {
+        return nImageButtonEx(id, texRef, sizeX, sizeY, uv0X, uv0Y, uv1X, uv1Y, bgColX, bgColY, bgColZ, bgColW, tintColX, tintColY, tintColZ, tintColW, flags);
+    }
+
+    private static native boolean nImageButtonEx(int id, ImTextureRef texRef, float sizeX, float sizeY, float uv0X, float uv0Y, float uv1X, float uv1Y, float bgColX, float bgColY, float bgColZ, float bgColW, float tintColX, float tintColY, float tintColZ, float tintColW); /*MANUAL
+        ImVec2 size = ImVec2(sizeX, sizeY);
+        ImVec2 uv0 = ImVec2(uv0X, uv0Y);
+        ImVec2 uv1 = ImVec2(uv1X, uv1Y);
+        ImVec4 bgCol = ImVec4(bgColX, bgColY, bgColZ, bgColW);
+        ImVec4 tintCol = ImVec4(tintColX, tintColY, tintColZ, tintColW);
+        auto _result = ImGui::ImageButtonEx((ImGuiID)id, Jni::GetTextureRef(env, texRef), size, uv0, uv1, bgCol, tintCol);
+        return _result;
+    */
+
+    private static native boolean nImageButtonEx(int id, ImTextureRef texRef, float sizeX, float sizeY, float uv0X, float uv0Y, float uv1X, float uv1Y, float bgColX, float bgColY, float bgColZ, float bgColW, float tintColX, float tintColY, float tintColZ, float tintColW, int flags); /*MANUAL
+        ImVec2 size = ImVec2(sizeX, sizeY);
+        ImVec2 uv0 = ImVec2(uv0X, uv0Y);
+        ImVec2 uv1 = ImVec2(uv1X, uv1Y);
+        ImVec4 bgCol = ImVec4(bgColX, bgColY, bgColZ, bgColW);
+        ImVec4 tintCol = ImVec4(tintColX, tintColY, tintColZ, tintColW);
+        auto _result = ImGui::ImageButtonEx((ImGuiID)id, Jni::GetTextureRef(env, texRef), size, uv0, uv1, bgCol, tintCol, static_cast<ImGuiButtonFlags>(flags));
+        return _result;
+    */
+
     public static void separatorEx(final int flags) {
         nSeparatorEx(flags);
     }
@@ -1538,4 +1580,141 @@ public final class ImGui extends imgui.ImGui {
         ImVec2 pivotOut = ImVec2(pivotOutX, pivotOutY);
         ImGui::ShadeVertsTransformPos(reinterpret_cast<ImDrawList*>(drawList), vertStartIdx, vertEndIdx, pivotIn, cosA, sinA, pivotOut);
     */
+
+    public static void registerUserTexture(final ImTextureData tex) {
+        nRegisterUserTexture(tex.ptr);
+    }
+
+    private static native void nRegisterUserTexture(long tex); /*
+        ImGui::RegisterUserTexture(reinterpret_cast<ImTextureData*>(tex));
+    */
+
+    public static void unregisterUserTexture(final ImTextureData tex) {
+        nUnregisterUserTexture(tex.ptr);
+    }
+
+    private static native void nUnregisterUserTexture(long tex); /*
+        ImGui::UnregisterUserTexture(reinterpret_cast<ImTextureData*>(tex));
+    */
+
+    public static void registerFontAtlas(final ImFontAtlas atlas) {
+        nRegisterFontAtlas(atlas.ptr);
+    }
+
+    private static native void nRegisterFontAtlas(long atlas); /*
+        ImGui::RegisterFontAtlas(reinterpret_cast<ImFontAtlas*>(atlas));
+    */
+
+    public static void unregisterFontAtlas(final ImFontAtlas atlas) {
+        nUnregisterFontAtlas(atlas.ptr);
+    }
+
+    private static native void nUnregisterFontAtlas(long atlas); /*
+        ImGui::UnregisterFontAtlas(reinterpret_cast<ImFontAtlas*>(atlas));
+    */
+
+    public static void updateCurrentFontSize(final float restoreFontSizeAfterScaling) {
+        nUpdateCurrentFontSize(restoreFontSizeAfterScaling);
+    }
+
+    private static native void nUpdateCurrentFontSize(float restoreFontSizeAfterScaling); /*
+        ImGui::UpdateCurrentFontSize(restoreFontSizeAfterScaling);
+    */
+
+    public static void setFontRasterizerDensity(final float rasterizerDensity) {
+        nSetFontRasterizerDensity(rasterizerDensity);
+    }
+
+    private static native void nSetFontRasterizerDensity(float rasterizerDensity); /*
+        ImGui::SetFontRasterizerDensity(rasterizerDensity);
+    */
+
+    public static float getFontRasterizerDensity() {
+        return nGetFontRasterizerDensity();
+    }
+
+    private static native float nGetFontRasterizerDensity(); /*
+        return ImGui::GetFontRasterizerDensity();
+    */
+
+    public static float getRoundedFontSize(final float size) {
+        return nGetRoundedFontSize(size);
+    }
+
+    private static native float nGetRoundedFontSize(float size); /*
+        return ImGui::GetRoundedFontSize(size);
+    */
+
+    public static void pushPasswordFont() {
+        nPushPasswordFont();
+    }
+
+    private static native void nPushPasswordFont(); /*
+        ImGui::PushPasswordFont();
+    */
+
+    public static void popPasswordFont() {
+        nPopPasswordFont();
+    }
+
+    private static native void nPopPasswordFont(); /*
+        ImGui::PopPasswordFont();
+    */
+
+    public static void showFontAtlas(final ImFontAtlas atlas) {
+        nShowFontAtlas(atlas.ptr);
+    }
+
+    private static native void nShowFontAtlas(long atlas); /*
+        ImGui::ShowFontAtlas(reinterpret_cast<ImFontAtlas*>(atlas));
+    */
+
+    public static long debugTextureIDToU64(final long texId) {
+        return nDebugTextureIDToU64(texId);
+    }
+
+    private static native long nDebugTextureIDToU64(long texId); /*
+        return ImGui::DebugTextureIDToU64(texId);
+    */
+
+    public static void debugNodeFont(final ImFont font) {
+        nDebugNodeFont(font.ptr);
+    }
+
+    private static native void nDebugNodeFont(long font); /*
+        ImGui::DebugNodeFont(reinterpret_cast<ImFont*>(font));
+    */
+
+    public static void debugNodeFontGlyphsForSrcMask(final ImFont font, final ImFontBaked baked, final int srcMask) {
+        nDebugNodeFontGlyphsForSrcMask(font.ptr, baked.ptr, srcMask);
+    }
+
+    private static native void nDebugNodeFontGlyphsForSrcMask(long font, long baked, int srcMask); /*
+        ImGui::DebugNodeFontGlyphsForSrcMask(reinterpret_cast<ImFont*>(font), reinterpret_cast<ImFontBaked*>(baked), srcMask);
+    */
+
+    public static void debugNodeFontGlyph(final ImFont font, final ImFontGlyph glyph) {
+        nDebugNodeFontGlyph(font.ptr, glyph.ptr);
+    }
+
+    private static native void nDebugNodeFontGlyph(long font, long glyph); /*
+        ImGui::DebugNodeFontGlyph(reinterpret_cast<ImFont*>(font), reinterpret_cast<ImFontGlyph*>(glyph));
+    */
+
+    public static void debugNodeTexture(final ImTextureData tex, final int intId) {
+        nDebugNodeTexture(tex.ptr, intId);
+    }
+
+    public static void debugNodeTexture(final ImTextureData tex, final int intId, final ImFontAtlasRect highlightRect) {
+        nDebugNodeTexture(tex.ptr, intId, highlightRect.ptr);
+    }
+
+    private static native void nDebugNodeTexture(long tex, int intId); /*
+        ImGui::DebugNodeTexture(reinterpret_cast<ImTextureData*>(tex), intId);
+    */
+
+    private static native void nDebugNodeTexture(long tex, int intId, long highlightRect); /*
+        ImGui::DebugNodeTexture(reinterpret_cast<ImTextureData*>(tex), intId, reinterpret_cast<ImFontAtlasRect*>(highlightRect));
+    */
+
 }

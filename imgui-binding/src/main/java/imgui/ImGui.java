@@ -8,6 +8,7 @@ import imgui.binding.annotation.BindingSource;
 import imgui.binding.annotation.OptArg;
 import imgui.binding.annotation.ReturnValue;
 import imgui.callback.ImGuiInputTextCallback;
+import imgui.internal.ImDrawListSharedData;
 import imgui.internal.ImGuiContext;
 import imgui.type.ImBoolean;
 import imgui.type.ImDouble;
@@ -648,8 +649,13 @@ public class ImGui {
      * pass {@code 0.0f} to keep the current size; pass {@code font.LegacySize} to restore
      * pre-1.92 behavior of using the font's original AddFont size.
      */
-    @BindingMethod
-    public static native void PushFont(ImFont font, float size);
+    public static void pushFont(final ImFont font, final float size) {
+        nPushFont(font == null ? 0 : font.ptr, size);
+    }
+
+    private static native void nPushFont(long font, float size); /*
+        ImGui::PushFont((ImFont*)(uintptr_t)font, size);
+    */
 
     @BindingMethod
     public static native void PopFont();
@@ -1148,10 +1154,19 @@ public class ImGui {
     public static native void Image(@ArgValue(callPrefix = "(ImTextureID)(uintptr_t)") long userTextureId, ImVec2 imageSize, @OptArg ImVec2 uv0, @OptArg ImVec2 uv1);
 
     @BindingMethod
+    public static native void Image(@ArgValue(callValue = "Jni::GetTextureRef(env, texRef)") ImTextureRef texRef, ImVec2 imageSize, @OptArg ImVec2 uv0, @OptArg ImVec2 uv1);
+
+    @BindingMethod
     public static native void ImageWithBg(@ArgValue(callPrefix = "(ImTextureID)(uintptr_t)") long userTextureId, ImVec2 imageSize, @OptArg ImVec2 uv0, @OptArg ImVec2 uv1, @OptArg ImVec4 bgCol, @OptArg ImVec4 tintCol);
 
     @BindingMethod
+    public static native void ImageWithBg(@ArgValue(callValue = "Jni::GetTextureRef(env, texRef)") ImTextureRef texRef, ImVec2 imageSize, @OptArg ImVec2 uv0, @OptArg ImVec2 uv1, @OptArg ImVec4 bgCol, @OptArg ImVec4 tintCol);
+
+    @BindingMethod
     public static native boolean ImageButton(String strId, @ArgValue(callPrefix = "(ImTextureID)(uintptr_t)") long userTextureId, ImVec2 imageSize, @OptArg ImVec2 uv0, @OptArg ImVec2 uv1, @OptArg ImVec4 bgCol, @OptArg ImVec4 tintCol);
+
+    @BindingMethod
+    public static native boolean ImageButton(String strId, @ArgValue(callValue = "Jni::GetTextureRef(env, texRef)") ImTextureRef texRef, ImVec2 imageSize, @OptArg ImVec2 uv0, @OptArg ImVec2 uv1, @OptArg ImVec4 bgCol, @OptArg ImVec4 tintCol);
 
 
     // Widgets: Combo Box (Dropdown)
@@ -3033,4 +3048,27 @@ public class ImGui {
      */
     @BindingMethod
     public static native ImGuiViewport FindViewportByPlatformHandle(@ArgValue(callPrefix = "(void*)") long platformHandle);
+
+    @BindingMethod
+    public static native ImFontBaked GetFontBaked();
+
+    public static native float getFontSizeFloat(); /*
+        return ImGui::GetFontSize();
+    */
+
+    @BindingMethod
+    public static native ImDrawListSharedData GetDrawListSharedData();
+
+    public static native long memAlloc(long size); /*
+        if (size < 0 || (uint64_t)size > SIZE_MAX) {
+            env->ThrowNew(env->FindClass("java/lang/IllegalArgumentException"), "Invalid allocation size");
+            return 0;
+        }
+        return (uintptr_t)ImGui::MemAlloc((size_t)size);
+    */
+
+    public static native void memFree(long address); /*
+        ImGui::MemFree((void*)(uintptr_t)address);
+    */
+
 }

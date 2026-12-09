@@ -95,7 +95,7 @@ public final class ImGuiIO extends ImGuiStruct {
     /**
      * Font to use on NewFrame(). Use NULL to uses Fonts{@code ->}Fonts[0].
      */
-    @BindingField
+    @BindingField(accessors = BindingField.Accessor.GETTER)
     public ImFont FontDefault;
 
     /**
@@ -818,6 +818,14 @@ public final class ImGuiIO extends ImGuiStruct {
     public short InputQueueSurrogate;
 
     // TODO: InputQueueCharacters
+
+    public void setFontDefault(final ImFont font) {
+        nSetFontDefault(font == null ? 0 : font.ptr);
+    }
+
+    private native void nSetFontDefault(long font); /*
+        THIS->FontDefault = (ImFont*)(uintptr_t)font;
+    */
 
     /*JNI
         #undef THIS
