@@ -1,0 +1,184 @@
+diff --git a/TextEditor.cpp b/TextEditor.cpp
+index 7798881..98ec3a3 100644
+--- a/TextEditor.cpp
++++ b/TextEditor.cpp
+@@ -21,6 +21,19 @@
+ 
+ #include "TextEditor.h"
+ 
++static int glyphColumns(unsigned int c) {
++	return ((c >= 0x1100 && c <= 0x115f) || c == 0x2329 || c == 0x232a ||
++		(c >= 0x2e80 && c <= 0xa4cf && c != 0x303f) || (c >= 0xac00 && c <= 0xd7a3) ||
++		(c >= 0xf900 && c <= 0xfaff) || (c >= 0xfe10 && c <= 0xfe19) ||
++		(c >= 0xfe30 && c <= 0xfe6f) || (c >= 0xff01 && c <= 0xff60) ||
++		(c >= 0xffe0 && c <= 0xffe6) || (c >= 0x1f300 && c <= 0x1faff) ||
++		(c >= 0x20000 && c <= 0x3fffd)) ? 2 : 1;
++}
++
++static int nextColumn(int column, ImWchar c, int tabSize) {
++	return column + (c == '\t' ? tabSize - column % tabSize : glyphColumns(c));
++}
++
+ 
+ //
+ //	TextEditor::TextEditor
+@@ -411,8 +424,8 @@ void TextEditor::renderText() {
+ 		auto& line = document[i];
+ 
+ 		// draw colored glyphs for current line
+-		auto column = firstRenderableColumn;
+-		auto index = document.getIndex(line, column);
++		auto index = document.getIndex(line, firstRenderableColumn);
++		auto column = document.getColumn(line, index);
+ 		auto lineSize = line.size();
+ 
+ 		while (index < lineSize && column <= lastVisibleColumn) {
+@@ -449,7 +462,7 @@ void TextEditor::renderText() {
+ 			}
+ 
+ 			index++;
+-			column += (codepoint == '\t') ? tabSize - (column % tabSize) : 1;
++			column = nextColumn(column, codepoint, tabSize);
+ 		}
+ 
+ 		lineScreenPos.y += glyphSize.y;
+@@ -487,9 +500,10 @@ void TextEditor::renderCursors() {
+ 		// see https://github.com/ocornut/imgui/issues/8584 for details
+ 		if (!readOnly) {
+ 			auto context = ImGui::GetCurrentContext();
++			auto pos = cursors.getMain().getInteractiveEnd();
+ 			context->PlatformImeData.WantVisible = true;
+ 			context->PlatformImeData.WantTextInput = true;
+-			context->PlatformImeData.InputPos = ImVec2(cursorScreenPos.x - 1.0f, cursorScreenPos.y - context->FontSize);
++			context->PlatformImeData.InputPos = ImVec2(cursorScreenPos.x + textOffset + pos.column * glyphSize.x, cursorScreenPos.y + pos.line * glyphSize.y);
+ 			context->PlatformImeData.InputLineHeight = context->FontSize;
+ 			context->PlatformImeData.ViewportId = ImGui::GetCurrentWindow()->Viewport->ID;
+ 		}
+@@ -2050,7 +2064,7 @@ void TextEditor::tabsToSpaces() {
+ 
+ 			} else {
+ 				output.append(utf8, CodePoint::write(utf8, codepoint));
+-				pos++;
++				pos += glyphColumns(codepoint);
+ 			}
+ 		}
+ 
+@@ -2112,7 +2126,7 @@ void TextEditor::spacesToTabs() {
+ 
+ 				} else {
+ 					output.append(utf8, CodePoint::write(utf8, codepoint));
+-					pos++;
++					pos += glyphColumns(codepoint);
+ 				}
+ 			}
+ 		}
+@@ -2681,9 +2695,9 @@ void TextEditor::Document::setText(const std::string_view& text) {
+ 			appendLine();
+ 
+ 		} else if (insertSpacesOnTabs && character == '\t') {
+-			auto spaces = ((back().size() / tabSize) + 1) * tabSize - back().size();
++			auto spaces = tabSize - getColumn(back(), back().size()) % tabSize;
+ 
+-			for (size_t s = 0; s < spaces; s++) {
++			for (int s = 0; s < spaces; s++) {
+ 				back().emplace_back(Glyph(' ', Color::text));
+ 			}
+ 
+@@ -2718,9 +2732,9 @@ void TextEditor::Document::setText(const std::vector<std::string_view>& text) {
+ 				i = CodePoint::read(i, end, &character);
+ 
+ 				if (insertSpacesOnTabs && character == '\t') {
+-					auto spaces = ((back().size() / tabSize) + 1) * tabSize - back().size();
++					auto spaces = tabSize - getColumn(back(), back().size()) % tabSize;
+ 
+-					for (size_t s = 0; s < spaces; s++) {
++					for (int s = 0; s < spaces; s++) {
+ 						back().emplace_back(Glyph(' ', Color::text));
+ 					}
+ 
+@@ -2772,9 +2786,9 @@ TextEditor::Coordinate TextEditor::Document::insertText(Coordinate start, const
+ 			index = 0;
+ 
+ 		} else if (insertSpacesOnTabs && character == '\t') {
+-			auto spaces = ((index / tabSize) + 1) * tabSize - index;
++			auto spaces = tabSize - getColumn(*line, index) % tabSize;
+ 
+-			for (size_t s = 0; s < spaces; s++) {
++			for (int s = 0; s < spaces; s++) {
+ 				line->insert(line->begin() + (index++), Glyph(' ', Color::text));
+ 			}
+ 
+@@ -2945,7 +2959,7 @@ void TextEditor::Document::updateMaximumColumn(int first, int last) {
+ 		int column = 0;
+ 
+ 		for (auto glyph = line->begin(); glyph < line->end(); glyph++) {
+-			column = (glyph->codepoint == '\t') ? ((column / tabSize) + 1) * tabSize : column + 1;
++			column = nextColumn(column, glyph->codepoint, tabSize);
+ 		}
+ 
+ 		line->maxColumn = column;
+@@ -2973,7 +2987,7 @@ size_t TextEditor::Document::getIndex(const Line& line, int column) const {
+ 
+ 	for (auto glyph = line.begin(); rightCol < column && glyph < end; glyph++) {
+ 		leftCol = rightCol;
+-		rightCol = (glyph->codepoint == '\t') ? ((rightCol / tabSize) + 1) * tabSize : rightCol + 1;
++		rightCol = nextColumn(rightCol, glyph->codepoint, tabSize);
+ 		index++;
+ 	}
+ 
+@@ -2998,7 +3012,7 @@ int TextEditor::Document::getColumn(const Line& line, size_t index) const {
+ 	int column = 0;
+ 
+ 	for (auto glyph = line.begin(); glyph < end; glyph++) {
+-		column = (glyph->codepoint == '\t') ? ((column / tabSize) + 1) * tabSize : column + 1;
++		column = nextColumn(column, glyph->codepoint, tabSize);
+ 	}
+ 
+ 	return column;
+@@ -3361,8 +3375,8 @@ bool TextEditor::Document::isWholeWord(Coordinate start, Coordinate end) const {
+ 		return false;
+ 
+ 	} else {
+-		auto wordStart = findWordStart(Coordinate(start.line, start.column + 1));
+-		auto wordEnd = findWordEnd(Coordinate(end.line, end.column - 1));
++		auto wordStart = findWordStart(getRight(start));
++		auto wordEnd = findWordEnd(getLeft(end));
+ 		return start == wordStart && end == wordEnd;
+ 	}
+ }
+@@ -3467,7 +3481,7 @@ TextEditor::Coordinate TextEditor::Document::normalizeCoordinate(Coordinate coor
+ 
+ 		for (auto glyph = line.begin(); rightCol < coordinate.column && glyph < end; glyph++) {
+ 			leftCol = rightCol;
+-			rightCol = (glyph->codepoint == '\t') ? ((rightCol / tabSize) + 1) * tabSize : rightCol + 1;
++			rightCol = nextColumn(rightCol, glyph->codepoint, tabSize);
+ 		}
+ 
+ 		auto leftDiff = coordinate.column - leftCol;
+@@ -3512,7 +3526,7 @@ void TextEditor::Document::normalizeCoordinate(float line, float column, Coordin
+ 
+ 			for (auto glyph = at(lineNo).begin(); rightCol < column && glyph < end; glyph++) {
+ 				leftCol = rightCol;
+-				rightCol = (glyph->codepoint == '\t') ? ((rightCol / tabSize) + 1) * tabSize : rightCol + 1;
++				rightCol = nextColumn(rightCol, glyph->codepoint, tabSize);
+ 			}
+ 
+ 			auto leftDiff = column - static_cast<float>(leftCol);
+@@ -4669,7 +4683,7 @@ static bool renderSuggestion(const std::string_view& suggestion, const std::stri
+ 
+ 		// render the glyph
+ 		font->RenderChar(drawList, fontSize, glyphPos, color, codepoint);
+-		glyphPos.x += glyphWidth;
++		glyphPos.x += glyphWidth * glyphColumns(codepoint);
+ 	}
+ 
+ 	return clicked;
+@@ -4904,7 +4918,7 @@ void TextEditor::Autocomplete::updateState(Document& document, const Language* l
+ 			lineState == State::inOtherStringAlt;
+ 
+ 	} else {
+-		auto color = document.getColor(Coordinate(currentLocation.line, currentLocation.column - 1));
++		auto color = document.getColor(document.getLeft(currentLocation));
+ 		state.inIdentifier = color == Color::identifier || color == Color::knownIdentifier;
+ 		state.inNumber = color == Color::number;
+ 		state.inComment = color == Color::comment;

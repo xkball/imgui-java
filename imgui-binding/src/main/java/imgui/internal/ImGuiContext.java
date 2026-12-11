@@ -4,6 +4,7 @@ import imgui.ImFont;
 import imgui.ImFontAtlas;
 import imgui.ImFontBaked;
 import imgui.ImTextureData;
+import imgui.ImVec2;
 import imgui.binding.ImGuiStruct;
 import imgui.binding.ImVectorView;
 import imgui.binding.annotation.BindingField;
@@ -87,6 +88,18 @@ public class ImGuiContext extends ImGuiStruct {
 
     @BindingField(accessors = BindingField.Accessor.GETTER)
     public float FontRasterizerDensity;
+
+    @BindingField(callName = "PlatformImeData.WantVisible", accessors = BindingField.Accessor.GETTER)
+    public boolean ImeWantVisible;
+
+    @BindingField(callName = "PlatformImeData.ViewportId", accessors = BindingField.Accessor.GETTER)
+    public int ImeViewportId;
+
+    @BindingField(callName = "PlatformImeData.InputPos", accessors = BindingField.Accessor.GETTER)
+    public ImVec2 ImeInputPos;
+
+    @BindingField(callName = "PlatformImeData.InputLineHeight", accessors = BindingField.Accessor.GETTER)
+    public float ImeInputLineHeight;
 
     public ImVectorView<ImFontAtlas> getFontAtlases() {
         return new ImVectorView<>(this::getFontAtlasesSize, this::getFontAtlases);

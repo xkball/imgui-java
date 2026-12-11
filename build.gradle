@@ -20,7 +20,7 @@ def gitRevProvider = providers.exec {
 
 allprojects {
     group = 'imgui-java'
-    version = gitDescribeProvider.get()
+    version = providers.gradleProperty('packageVersion').orElse(gitDescribeProvider).get()
 
     repositories {
         mavenCentral()

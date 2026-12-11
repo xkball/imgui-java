@@ -40,3 +40,5 @@ apply_patch_idempotent \
 apply_patch_idempotent \
     "$(pwd)/patches/imgui-java-font-lifetime.patch" \
     include/imgui
+
+apply_patch_idempotent "$(pwd)/patches/imgui-color-text-edit-wide-glyphs.patch" include/ImGuiColorTextEdit

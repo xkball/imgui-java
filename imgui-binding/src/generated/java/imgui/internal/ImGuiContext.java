@@ -4,6 +4,7 @@ import imgui.ImFont;
 import imgui.ImFontAtlas;
 import imgui.ImFontBaked;
 import imgui.ImTextureData;
+import imgui.ImVec2;
 import imgui.binding.ImGuiStruct;
 import imgui.binding.ImVectorView;
 
@@ -103,6 +104,60 @@ public class ImGuiContext extends ImGuiStruct {
 
     private native float nGetFontRasterizerDensity(); /*
         return THIS->FontRasterizerDensity;
+    */
+
+    public boolean getImeWantVisible() {
+        return nGetImeWantVisible();
+    }
+
+    private native boolean nGetImeWantVisible(); /*
+        return THIS->PlatformImeData.WantVisible;
+    */
+
+    public int getImeViewportId() {
+        return nGetImeViewportId();
+    }
+
+    private native int nGetImeViewportId(); /*
+        return THIS->PlatformImeData.ViewportId;
+    */
+
+    public ImVec2 getImeInputPos() {
+        final ImVec2 dst = new ImVec2();
+        nGetImeInputPos(dst);
+        return dst;
+    }
+
+    public float getImeInputPosX() {
+        return nGetImeInputPosX();
+    }
+
+    public float getImeInputPosY() {
+        return nGetImeInputPosY();
+    }
+
+    public void getImeInputPos(final ImVec2 dst) {
+        nGetImeInputPos(dst);
+    }
+
+    private native void nGetImeInputPos(ImVec2 dst); /*
+        Jni::ImVec2Cpy(env, THIS->PlatformImeData.InputPos, dst);
+    */
+
+    private native float nGetImeInputPosX(); /*
+        return THIS->PlatformImeData.InputPos.x;
+    */
+
+    private native float nGetImeInputPosY(); /*
+        return THIS->PlatformImeData.InputPos.y;
+    */
+
+    public float getImeInputLineHeight() {
+        return nGetImeInputLineHeight();
+    }
+
+    private native float nGetImeInputLineHeight(); /*
+        return THIS->PlatformImeData.InputLineHeight;
     */
 
     public ImVectorView<ImFontAtlas> getFontAtlases() {
